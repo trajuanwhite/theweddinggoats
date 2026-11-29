@@ -25,8 +25,9 @@
   align-items: center;
   gap: 8px;
   list-style: none;
-  border: 1px solid #ccc9c3;
-  background: #fffdf9;
+  border: 1px solid #292929;
+  background: #292929;
+  color: #fffdf9;
   cursor: pointer;
   font-size: 13px;
   font-weight: 600;
