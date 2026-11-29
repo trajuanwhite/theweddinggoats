@@ -1,0 +1,26 @@
+name: Encode Lauren and Wyatt for web playback
+on:
+  push:
+    branches: [lauren-wyatt-web-encode]
+permissions:
+  contents: write
+jobs:
+  encode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and publish the MP4 on this branch
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          curl --fail --location --retry 3 --output /tmp/lauren-wyatt.mov 'https://www.dropbox.com/scl/fi/3gcepqbe1hj5uclr4aqgm/Lauren-Wyatt-Revised.mov?rlkey=xe1hqznmqmoakltldv1k9ioc2&raw=1'
+          mkdir -p assets/video
+          ffmpeg -nostdin -hide_banner -loglevel error -i /tmp/lauren-wyatt.mov -map 0:v:0 -map 0:a:0 -vf scale=1080:720 -c:v libx264 -preset fast -b:v 870k -maxrate 1400k -bufsize 2800k -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart assets/video/lauren-wyatt.mp4
+          ffprobe -v error -show_entries stream=codec_name,codec_type:format=duration -of compact assets/video/lauren-wyatt.mp4
+          test "$(stat -c %s assets/video/lauren-wyatt.mp4)" -lt 100000000
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/video/lauren-wyatt.mp4
+          git commit -m 'Encode Lauren and Wyatt with AAC audio'
+          git push
