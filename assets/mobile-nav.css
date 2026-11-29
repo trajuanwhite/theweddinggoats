@@ -81,3 +81,55 @@ input[type="submit"],
 .btn {
   border-radius: 999px;
 }
+
+/* Use the same header row at each page's mobile navigation breakpoint. */
+@media (max-width: 900px) {
+  header:has(> .mobile-menu--tablet) {
+    --header-layout: grid;
+  }
+}
+
+@media (max-width: 650px) {
+  header:has(> .mobile-menu) {
+    --header-layout: grid;
+  }
+}
+
+header:has(> .mobile-menu) {
+  display: var(--header-layout, block);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+}
+
+@media (max-width: 900px) {
+  header:has(> .mobile-menu--tablet) > .nav {
+    width: auto;
+    margin: 0 0 0 14px;
+    justify-self: start;
+    text-align: left;
+  }
+}
+
+@media (max-width: 650px) {
+  header:has(> .mobile-menu) > .nav {
+    width: auto;
+    margin: 0 0 0 14px;
+    justify-self: start;
+    text-align: left;
+  }
+}
+
+header > .mobile-menu {
+  position: relative;
+  z-index: 21;
+  width: auto;
+  margin: 0 14px 0 0;
+}
+
+header > .mobile-menu nav {
+  position: absolute;
+  inset: 100% 0 auto auto;
+  width: min(260px, calc(100vw - 28px));
+  box-shadow: 0 10px 24px rgb(0 0 0 / 12%);
+}
