@@ -18,12 +18,12 @@
 .mobile-menu summary {
   display: flex;
   width: fit-content;
-  min-height: 44px;
+  min-height: 34px;
   margin: auto;
-  padding: 0 22px;
+  padding: 0 16px;
   border-radius: 999px;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   list-style: none;
   border: 1px solid #ccc9c3;
   background: #fffdf9;
@@ -124,7 +124,7 @@ header > .mobile-menu {
   position: relative;
   z-index: 21;
   width: auto;
-  margin: 0 14px 0 0;
+  margin: 0 14px 8px 0;
 }
 
 header > .mobile-menu nav {
