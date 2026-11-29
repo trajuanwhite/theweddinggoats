@@ -113,9 +113,19 @@ header {
 .manifesto-card-section p{color:#52504c}
 @media(max-width:650px){.manifesto.manifesto-card-section{padding:16px 0 34px}.manifesto-card-section .manifesto-grid{border-radius:24px;padding:28px 22px;gap:22px}.manifesto-card-section h2{font-size:clamp(36px,9.5vw,58px)}.manifesto-card-section p{line-height:1.65}.manifesto-card-section .text-link{margin-top:18px}}
 </style>
+<style>
+@media (max-width:650px){
+  header.home-header:has(> .mobile-menu){display:block;padding:14px 0 0;border-bottom:0}
+  header.home-header:has(> .mobile-menu) > .nav{width:100%;margin:0;padding:0 14px 14px;text-align:center;border-bottom:1px solid var(--line)}
+  header.home-header .brand{margin:0 auto;transform:none}
+  header.home-header > .mobile-menu{width:fit-content;margin:8px auto 10px}
+  header.home-header > .mobile-menu nav{inset:100% auto auto 50%;transform:translateX(-50%);width:min(260px,calc(100vw - 28px))}
+  header.home-header .mobile-menu nav a{justify-content:center;text-align:center}
+}
+</style>
 </head>
 <body>
-<header><div class="shell nav"><nav class="links"><a href="/">Home</a><a href="/films.html">Films</a><a href="/packages.html">Packages</a></nav><a class="brand" href="/" aria-label="The Wedding Goats home"><span class="brand-script">The Wedding</span><span class="brand-goats">GOATS</span></a><nav class="links right"><a href="/hashtags">Hashtags</a><a href="/reviews.html">Reviews</a><a href="/inquiry.html">Inquiry</a></nav></div><details class="mobile-menu"><summary>Menu</summary><nav aria-label="Site pages"><a href="/">Home</a><a href="/films.html">Films</a><a href="/packages.html">Packages</a><a href="/hashtags">Hashtags</a><a href="/reviews.html">Reviews</a><a href="/inquiry.html">Inquiry</a></nav></details></header>
+<header class="home-header"><div class="shell nav"><nav class="links"><a href="/">Home</a><a href="/films.html">Films</a><a href="/packages.html">Packages</a></nav><a class="brand" href="/" aria-label="The Wedding Goats home"><span class="brand-script">The Wedding</span><span class="brand-goats">GOATS</span></a><nav class="links right"><a href="/hashtags">Hashtags</a><a href="/reviews.html">Reviews</a><a href="/inquiry.html">Inquiry</a></nav></div><details class="mobile-menu"><summary>Menu</summary><nav aria-label="Site pages"><a href="/">Home</a><a href="/films.html">Films</a><a href="/packages.html">Packages</a><a href="/hashtags">Hashtags</a><a href="/reviews.html">Reviews</a><a href="/inquiry.html">Inquiry</a></nav></details></header>
 <main>
 <section class="featured-film" id="lauren-wyatt"><div class="shell"><div class="section-head"><div><div class="eyebrow">Featured story</div><h2>Lauren + Wyatt</h2></div><p>A glimpse at the kind of storytelling we love most—emotional, cinematic and rooted in what actually happened.</p></div><div class="film-card"><img src="/assets/images/lauren-wyatt-feature.webp" alt=""><button class="film-trigger" type="button" aria-label="Watch Lauren and Wyatt wedding film" data-title="Lauren + Wyatt" data-video="https://www.dropbox.com/scl/fi/0miaohh902ogmj03qco1o/Lauren-Wyatt-Website-Corrected.mp4?rlkey=5bb2vsjk2iaea2uyrdy01hf3i&amp;raw=1"></button><span class="play">Watch Film</span><div class="film-label"><h2>Lauren + Wyatt</h2><p>Featured Wedding Film</p></div></div></div></section>
 <section class="manifesto manifesto-card-section"><div class="shell manifesto-grid"><div><div class="eyebrow">The way we see it</div><h2>Your wedding isn’t content. It’s history.</h2></div><div><p>We’re not here to turn your wedding into a trend. We’re here to preserve the way it felt—the nerves before the ceremony, the voices you’ll want to hear again, the people who filled the room, and the moments you didn’t know we caught.</p><p>Every film is built to feel like your day, not somebody else’s.</p><a class="text-link" href="/films.html">Explore our films</a></div></div></section>
