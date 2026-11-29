@@ -133,3 +133,12 @@ header > .mobile-menu nav {
   width: min(260px, calc(100vw - 28px));
   box-shadow: 0 10px 24px rgb(0 0 0 / 12%);
 }
+
+/* Modern, consistent header wordmark across site pages. */
+header .brand { line-height: 1; }
+header .brand-script { font-family: 'DM Sans', sans-serif; font-size: 22px; font-weight: 500; letter-spacing: -.045em; white-space: nowrap; }
+header .brand-goats { font-family: 'DM Sans', sans-serif; font-size: 23px; font-weight: 600; letter-spacing: .17em; margin-top: 3px; margin-left: .17em; }
+@media (max-width: 650px) {
+  header .brand-script { font-size: 17px; }
+  header .brand-goats { font-size: 18px; }
+}
