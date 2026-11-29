@@ -137,7 +137,8 @@ header > .mobile-menu nav {
 /* Modern, consistent header wordmark across site pages. */
 header .brand { line-height: 1; color: #000; }
 header .brand-script { font-family: 'DM Sans', sans-serif; font-size: 22px; font-weight: 500; letter-spacing: -.045em; white-space: nowrap; color: #000; }
-header .brand-goats { font-family: 'DM Sans', sans-serif; font-size: 22px; font-weight: 600; letter-spacing: .17em; margin-top: 3px; margin-left: .17em; color: #000; }
+header .brand-goats { font-family: 'DM Sans', sans-serif; font-size: 20px; font-weight: 500; letter-spacing: .04em; margin-top: 3px; margin-left: .04em; color: #000; }
 @media (max-width: 650px) {
-  header .brand-script, header .brand-goats { font-size: 17px; }
+  header .brand-script { font-size: 17px; }
+  header .brand-goats { font-size: 15.5px; }
 }
