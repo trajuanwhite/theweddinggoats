@@ -20,7 +20,8 @@
   width: fit-content;
   min-height: 44px;
   margin: auto;
-  padding: 0 16px;
+  padding: 0 22px;
+  border-radius: 999px;
   align-items: center;
   gap: 10px;
   list-style: none;
@@ -47,7 +48,8 @@
 
 .mobile-menu nav {
   margin-top: 8px;
-  padding: 4px 14px;
+  padding: 8px;
+  border-radius: 24px;
   border: 1px solid #ccc9c3;
   background: #fffdf9;
 }
@@ -56,8 +58,26 @@
   display: flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 6px;
+  padding: 0 14px;
+  border-radius: 999px;
   font-size: 14px;
 }
 
-.mobile-menu nav a + a { border-top: 1px solid #e7e4de; }
+.mobile-menu[open] summary { background: #242424; color: #fffdf9; }
+.mobile-menu nav a:hover, .mobile-menu nav a:focus-visible { background: #f2f0eb; }
+
+.hero, .film-card, .portfolio .featured, .portfolio .mini, .portfolio .tile, .video-wrap {
+  border-radius: clamp(16px, 2.4vw, 32px);
+  overflow: hidden;
+}
+
+.package { border-radius: 24px; }
+
+.hero-actions .hero-watch,
+.package a,
+.closing a,
+button.submit,
+input[type="submit"],
+.btn {
+  border-radius: 999px;
+}
