@@ -59,8 +59,8 @@
 .mobile-menu nav a {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  text-align: right;
+  justify-content: center;
+  text-align: center;
   min-height: 44px;
   padding: 0 14px;
   border-radius: 999px;
