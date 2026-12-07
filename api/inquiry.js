@@ -1,8 +1,12 @@
+import { resolveMx, resolve4, resolve6 } from 'node:dns/promises';
+import { createHash } from 'node:crypto';
 const RECIPIENTS = ['trajuan@theweddinggoats.com', 'iesha@theweddinggoats.com'];
 const SENDER = 'trajuan@theweddinggoats.com';
 
 const RATE_WINDOW_MS = 15 * 60 * 1000;
 const RATE_LIMIT = 5;
+const recentInquiries = globalThis.__weddingGoatsRecentInquiries ||= new Map();
+const DUPLICATE_WINDOW = 60 * 60 * 1000;
 const rateBuckets = globalThis.__weddingGoatsInquiryRateBuckets || new Map();
 globalThis.__weddingGoatsInquiryRateBuckets = rateBuckets;
 
@@ -96,12 +100,49 @@ function looksSuspiciousText(value, minLength = 2) {
   return false;
 }
 
+async function emailDomainStatus(domain) {
+  // DNS outages must not cause legitimate inquiries to disappear.
+  let timer;
+  try {
+    return await Promise.race([ (async () => {
+      try {
+        const mx = await resolveMx(domain);
+        if (mx.some(x => x.exchange === '' || x.exchange === '.')) return 'invalid';
+        if (mx.length) return 'valid';
+      } catch (e) {
+        if (!['ENODATA','ENOTFOUND'].includes(e.code)) return 'unknown';
+        if (e.code === 'ENOTFOUND') return 'invalid';
+      }
+      const addresses = await Promise.allSettled([resolve4(domain), resolve6(domain)]);
+      if (addresses.some(x => x.status === 'fulfilled' && x.value.length)) return 'valid';
+      return addresses.every(x => x.status === 'rejected' && ['ENODATA','ENOTFOUND'].includes(x.reason?.code)) ? 'invalid' : 'unknown';
+    })(), new Promise(resolve => { timer = setTimeout(() => resolve('unknown'), 1800); }) ]);
+  } finally { clearTimeout(timer); }
+}
+
+function spamSignals({yourName, partnerName, weddingDate, vision, emailAddress, formStartedAt, domainStatus}) {
+  const reasons = [];
+  let score = 0;
+  const add = (points, reason) => { score += points; reasons.push(reason); };
+  if (clean(yourName).toLowerCase() === clean(partnerName).toLowerCase()) add(15, 'Matching partner names');
+  if (Date.parse(weddingDate + 'T23:59:59Z') - Date.now() < 7 * 86400000) add(10, 'Wedding within seven days');
+  if (domainStatus === 'invalid') add(40, 'Email domain has no mail routing');
+  if (['mailinator.com','yopmail.com','guerrillamail.com','tempmail.com','10minutemail.com'].includes(emailAddress.split('@')[1])) add(40, 'Disposable email domain');
+  const elapsed = Date.now() - Number(formStartedAt);
+  if (Number.isFinite(elapsed) && elapsed >= 0 && elapsed < 2500) add(25, 'Very fast submission');
+  if (/\b(guest post|buy backlinks|seo services|increase your rankings|crypto investment|wire transfer|overpayment)\b/i.test(vision)) add(30, 'Possible solicitation or payment scam language');
+  return {score,reasons};
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
 
+  let fingerprint;
+  let claimed = false;
+  let delivered = false;
   try {
     const {
       yourName,
@@ -132,13 +173,6 @@ export default async function handler(req, res) {
       return res.status(400).json({ ok: false, error: 'Missing required fields' });
     }
 
-    // Most automated form spam posts immediately after the page loads.
-    const startedAt = Number(formStartedAt);
-    if (Number.isFinite(startedAt)) {
-      const elapsed = Date.now() - startedAt;
-      if (elapsed >= 0 && elapsed < 2500) return res.status(200).json({ ok: true });
-    }
-
     if (!looksLikeHumanName(yourName) || !looksLikeHumanName(partnerName)) {
       return res.status(400).json({ ok: false, error: 'Please enter valid names' });
     }
@@ -164,6 +198,16 @@ export default async function handler(req, res) {
       return res.status(400).json({ ok: false, error: 'Please confirm the inquiry acknowledgement' });
     }
 
+    const domainStatus = await emailDomainStatus(emailAddress.split('@')[1]);
+    const risk = spamSignals({yourName, partnerName, weddingDate, vision, emailAddress, formStartedAt, domainStatus});
+    fingerprint = createHash('sha256').update(JSON.stringify([emailAddress, clean(yourName).toLowerCase(), clean(partnerName).toLowerCase(), clean(weddingDate), clean(venueOrCity).toLowerCase(), clean(vision).toLowerCase()])).digest('hex');
+    const now = Date.now();
+    for (const [key, expires] of recentInquiries) if (expires <= now) recentInquiries.delete(key);
+    if (recentInquiries.has(fingerprint)) return res.status(200).json({ok:true});
+    if (recentInquiries.size < 5000) {
+      recentInquiries.set(fingerprint, now + DUPLICATE_WINDOW);
+      claimed = true;
+    }
     const tenantId = process.env.MICROSOFT_TENANT_ID;
     const clientId = process.env.MICROSOFT_CLIENT_ID;
     const clientSecret = process.env.MICROSOFT_CLIENT_SECRET;
@@ -192,7 +236,7 @@ export default async function handler(req, res) {
 
     const couple = `${clean(yourName)} + ${clean(partnerName)}`;
     const prettyDate = formatDate(clean(weddingDate));
-    const subject = `New Wedding Inquiry — ${couple} — ${prettyDate}`;
+    const subject = `${risk.score >= 25 ? '[Review inquiry] ' : ''}New Wedding Inquiry — ${couple} — ${prettyDate}`;
 
     const html = `
       <div style="margin:0;padding:32px;background:#f7f3eb;font-family:Arial,Helvetica,sans-serif;color:#1e1d1a;">
@@ -203,6 +247,7 @@ export default async function handler(req, res) {
             <div style="font-size:16px;color:#5f5951;">${escapeHtml(couple)} · ${escapeHtml(prettyDate)}</div>
           </div>
           <div style="padding:30px 40px;">
+            ${risk.score >= 25 ? `<p style="background:#fff0d5;padding:12px;color:#6b4816;"><strong>Possible spam — review before replying.</strong><br>${escapeHtml(risk.reasons.join("; "))}</p>` : ""}
             <h2 style="font-size:15px;text-transform:uppercase;letter-spacing:1.5px;margin:0 0 14px;">Couple</h2>
             <p style="margin:0 0 26px;font-size:17px;line-height:1.6;"><strong>${escapeHtml(couple)}</strong></p>
 
@@ -257,9 +302,12 @@ export default async function handler(req, res) {
       return res.status(502).json({ ok: false, error: 'Unable to send inquiry email' });
     }
 
+    delivered = true;
     return res.status(200).json({ ok: true });
   } catch (error) {
     console.error('Inquiry endpoint error', error?.message || error);
     return res.status(500).json({ ok: false, error: 'Unexpected server error' });
+  } finally {
+    if (claimed && !delivered) recentInquiries.delete(fingerprint);
   }
 }
