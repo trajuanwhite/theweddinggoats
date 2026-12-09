@@ -48,13 +48,13 @@ header{text-align:center;padding:1.5rem 0;border-bottom:1px solid var(--line);fo
 h1,h2{font-family:Georgia,serif;font-weight:400;line-height:1.05}
 h1{font-size:clamp(2.7rem,7vw,5.8rem);margin:.12em 0 0}
 .kicker{margin:0;font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
-.note{max-width:39rem;margin:0 auto 2rem;color:var(--ink)}
+.note{max-width:39rem;margin:0 auto 2rem;color:var(--ink);text-align:center}
 .note h2{font-size:1.65rem;margin:0 0 .5rem}
 .signature{font-family:Georgia,serif;font-style:italic;color:var(--muted)}
 .screen{position:relative;display:grid;place-items:center;aspect-ratio:3/2;background:var(--paper2);overflow:hidden}
 .screen img{width:100%;height:100%;object-fit:cover;filter:saturate(1.17)}
 .screen button{position:absolute}
-button,.actions a{min-height:44px;font:inherit;border:1px solid var(--dark);border-radius:0;padding:.6rem 1.15rem;cursor:pointer}
+button,.actions a{min-height:44px;font:inherit;border:1px solid var(--dark);border-radius:999px;padding:.6rem 1.15rem;cursor:pointer}
 button{background:var(--dark);color:var(--paper)}
 .screen button{box-shadow:0 2px 14px #0004}
 [hidden]{display:none!important}
