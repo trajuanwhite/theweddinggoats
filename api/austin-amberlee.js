@@ -21,7 +21,8 @@ header{text-align:center;padding:1.5rem 0;border-bottom:1px solid var(--line);fo
 .intro{text-align:center;padding:clamp(2rem,5vw,4rem) 0 1.25rem}
 h1,h2{font-family:Georgia,serif;font-weight:400;line-height:1.05}
 h1{font-size:clamp(2.7rem,7vw,5.8rem);margin:.12em 0 0}
-.kicker{margin:0;font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.kicker{margin:0}
+.kicker,.actions a,.actions button{font-family:inherit;font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
 .note{max-width:39rem;margin:0 auto 2rem;color:var(--ink);text-align:center}
 .note h2{font-size:1.65rem;margin:0 0 .5rem}
 .signature{font-family:Georgia,serif;font-style:italic;color:var(--muted)}
@@ -38,7 +39,7 @@ button{background:var(--dark);color:var(--paper)}
 [hidden]{display:none!important}
 video{width:min(100%,120svh);aspect-ratio:3/2;display:block;margin-inline:auto;object-fit:contain;background:var(--dark)}
 .actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem 1.75rem;margin-top:.9rem}
-.actions a,.actions button{display:inline-flex;align-items:center;padding:.45rem .2rem;border:0;border-radius:0;background:transparent;color:var(--ink);font-family:Georgia,serif;font-size:1rem;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.34em}
+.actions a,.actions button{display:inline-flex;align-items:center;padding:.45rem .2rem;border:0;border-radius:0;background:transparent;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.34em}
 .actions a:hover,.actions button:hover{text-decoration-thickness:2px}
 .actions a:focus-visible,.actions button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 #share-status{text-align:center;color:var(--muted)}
