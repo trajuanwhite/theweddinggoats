@@ -174,9 +174,12 @@ ${styles}
   <div class="actions">
     <a href="https://www.dropbox.com/scl/fi/tt9otw8g5u83o8rifoqby/Austin-Amberlee.mp4?rlkey=hscwnk2unbe3csvzy6mhigzfm&amp;dl=1">Download Your Film</a>
     <button type="button" id="share">Share With Family</button>
-    <a href="mailto:trajuan@theweddinggoats.com?subject=Austin%20%2B%20Amberlee%20%E2%80%94%20Raw%20Footage">Ask About Raw Footage</a>
   </div>
   <p role="status" id="share-status"></p>
+  <aside class="review-invite" aria-label="Raw wedding footage">
+    <p>Want to see more from your wedding day? Raw footage includes unedited clips captured throughout the day. If you’d like a copy, reach out for availability, pricing, and delivery details.</p>
+    <a href="mailto:trajuan@theweddinggoats.com?subject=Austin%20%2B%20Amberlee%20%E2%80%94%20Raw%20Footage">Ask About Raw Footage</a>
+  </aside>
   <aside class="review-invite" aria-label="Google review invitation">
     <p>If you’d like to share what it was like working with me, I’d be grateful for a Google review. It helps other couples find The Wedding Goats.</p>
     <a href="https://maps.app.goo.gl/jxG4RarM5c9pqG1u7" target="_blank" rel="noopener noreferrer">Leave a Google Review</a>
