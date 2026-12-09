@@ -107,9 +107,9 @@ h1{font-size:clamp(2.7rem,7vw,5.8rem);margin:.12em 0 0}
 .screen button{position:absolute}
 button{min-height:44px;font:inherit;border:1px solid var(--dark);border-radius:999px;padding:.6rem 1.15rem;cursor:pointer}
 button{background:var(--dark);color:var(--paper)}
-.screen button{display:grid;place-items:center;width:clamp(3.75rem,9vw,5rem);aspect-ratio:1;padding:0;background:transparent;color:#fff;border:2px solid currentColor;box-shadow:0 1px 8px #0006}
-.screen button span{width:1.2rem;height:1.35rem;margin-left:.2rem;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
-.screen button:hover{background:#0002}
+.screen button{display:grid;place-items:center;width:44px;height:44px;padding:0;background:transparent;color:#fff;border:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 1px 3px #0008)}
+.screen button svg{width:24px;height:24px}
+.screen button:hover{background:transparent;opacity:.8}
 .screen button:focus-visible{outline:2px solid var(--paper);outline-offset:4px}
 [hidden]{display:none!important}
 video{width:min(100%,120svh);aspect-ratio:3/2;display:block;margin-inline:auto;object-fit:contain;background:var(--dark)}
@@ -167,7 +167,7 @@ ${styles}
 </section>
 <section class="screen" id="cover" aria-label="Watch the wedding film">
   <img src="/assets/images/austin-amberlee-vows-hd.webp" alt="" width="3240" height="2160">
-  <button type="button" id="watch" aria-label="Play wedding film"><span aria-hidden="true"></span></button>
+  <button type="button" id="watch" aria-label="Play wedding film"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5 20 12 7 20.5Z"/></svg></button>
 </section>
 <section id="player" hidden aria-label="Wedding film">
   <video controls playsinline preload="none" poster="/assets/images/austin-amberlee-vows-hd.webp"></video>
