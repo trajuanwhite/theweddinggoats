@@ -53,6 +53,7 @@ h1{font-size:clamp(2.7rem,7vw,5.8rem);margin:.12em 0 0}
 .signature{font-family:Georgia,serif;font-style:italic;color:var(--muted)}
 .screen{position:relative;display:grid;place-items:center;aspect-ratio:3/2;background:var(--paper2);overflow:hidden}
 .screen img{width:100%;height:100%;object-fit:cover;filter:saturate(1.17)}
+.screen,video{border-radius:1.25rem}
 .screen button{position:absolute}
 button,.actions a{min-height:44px;font:inherit;border:1px solid var(--dark);border-radius:999px;padding:.6rem 1.15rem;cursor:pointer}
 button{background:var(--dark);color:var(--paper)}
