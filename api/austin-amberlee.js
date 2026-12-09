@@ -67,6 +67,9 @@ video{width:min(100%,120svh);aspect-ratio:3/2;display:block;margin-inline:auto;o
 .actions a:hover,.actions button:hover{text-decoration-thickness:2px}
 .actions a:focus-visible,.actions button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 #share-status{text-align:center;color:var(--muted)}
+.review-invite{text-align:center;max-width:32rem;margin:2rem auto 0;padding-top:1.25rem;border-top:1px solid var(--line)}
+.review-invite p{margin:0 0 .55rem;color:var(--muted)}
+.review-invite a{color:var(--ink);font-family:Georgia,serif;text-decoration-color:var(--accent);text-underline-offset:.34em}
 </style>`;
 
 const gate = `<!doctype html>
@@ -132,6 +135,10 @@ ${styles}
     <button type="button" id="share">Share With Family</button>
   </div>
   <p role="status" id="share-status"></p>
+  <aside class="review-invite" aria-label="Google review invitation">
+    <p>If you’d like to share what it was like working with me, I’d be grateful for a Google review. It helps other couples find The Wedding Goats.</p>
+    <a href="https://maps.app.goo.gl/jxG4RarM5c9pqG1u7" target="_blank" rel="noopener noreferrer">Leave a Google Review</a>
+  </aside>
 </main>
 <script>
 const player = document.querySelector('#player');
