@@ -72,6 +72,18 @@ video{width:min(100%,120svh);aspect-ratio:3/2;display:block;margin-inline:auto;o
 .review-invite a{color:var(--ink);font-family:Georgia,serif;text-decoration-color:var(--accent);text-underline-offset:.34em}
 </style>`;
 
+const shareMeta = `<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Wedding Goats">
+<meta property="og:title" content="Austin + Amberlee | The Wedding Goats">
+<meta property="og:description" content="Austin and Amberlee’s private wedding film screening.">
+<meta property="og:url" content="https://www.theweddinggoats.com/austin-amberlee">
+<meta property="og:image" content="https://www.theweddinggoats.com/assets/images/austin-amberlee-share.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="800">
+<meta property="og:image:alt" content="Austin and Amberlee holding hands during their wedding ceremony">
+<meta name="twitter:card" content="summary_large_image">`;
+
 const gate = `<!doctype html>
 <html lang="en">
 <head>
@@ -79,6 +91,7 @@ const gate = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Austin + Amberlee | The Wedding Goats</title>
+${shareMeta}
 ${styles}
 </head>
 <body>
@@ -108,6 +121,7 @@ const screening = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Austin + Amberlee | The Wedding Goats</title>
+${shareMeta}
 ${styles}
 </head>
 <body>
