@@ -22,7 +22,7 @@ header{text-align:center;padding:1.5rem 0;border-bottom:1px solid var(--line);fo
 h1,h2{font-family:Georgia,serif;font-weight:400;line-height:1.05}
 h1{font-size:clamp(2.7rem,7vw,5.8rem);margin:.12em 0 0}
 .kicker{margin:0}
-.kicker,.actions a,.actions button{font-family:inherit;font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.kicker,.actions a,.actions button,.review-invite a{font-family:inherit;font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
 .note{max-width:39rem;margin:0 auto 2rem;color:var(--ink);text-align:center}
 .note h2{font-size:1.65rem;margin:0 0 .5rem}
 .signature{font-family:Georgia,serif;font-style:italic;color:var(--muted)}
@@ -45,7 +45,9 @@ video{width:min(100%,120svh);aspect-ratio:3/2;display:block;margin-inline:auto;o
 #share-status{text-align:center;color:var(--muted)}
 .review-invite{text-align:center;max-width:32rem;margin:2rem auto 0;padding-top:1.25rem;border-top:1px solid var(--line)}
 .review-invite p{margin:0 0 .55rem;color:var(--muted)}
-.review-invite a{color:var(--ink);font-family:Georgia,serif;text-decoration-color:var(--accent);text-underline-offset:.34em}
+.review-invite a{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.34em}
+.review-invite a:hover{text-decoration-thickness:2px}
+.review-invite a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 </style>`;
 
 const shareMeta = `<meta property="og:type" content="website">
