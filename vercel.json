@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/austin-amberlee",
+      "destination": "/api/austin-amberlee"
+    },
+    {
       "source": "/hashtags",
       "destination": "/hashtags.html"
     },
