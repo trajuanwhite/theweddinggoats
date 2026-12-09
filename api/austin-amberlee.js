@@ -160,9 +160,9 @@ ${styles}
 </section>
 <section class="note" aria-labelledby="letter">
   <h2 id="letter">Austin and Amberlee,</h2>
-  <p>I keep coming back to the way you two looked at each other while holding hands at the altar. I hope this film takes you back to that moment, lets you hear the voices you love, and gives you a chance to notice a few things you missed the first time around.</p>
-  <p>Thank you for trusting me to capture your day.</p>
-  <p class="signature">TraJuan, The Wedding Goats</p>
+  <p>We keep coming back to the way you two looked at each other while holding hands at the altar. We hope this film takes you back to that moment, lets you hear the voices you love, and gives you a chance to notice a few things you missed the first time around.</p>
+  <p>Thank you for trusting us to capture your day.</p>
+  <p class="signature">The Wedding Goats</p>
 </section>
 <section class="screen" id="cover" aria-label="Watch the wedding film">
   <img src="/assets/images/austin-amberlee-vows-hd.webp" alt="" width="3240" height="2160">
@@ -177,15 +177,15 @@ ${styles}
   </div>
   <p role="status" id="share-status"></p>
   <aside class="review-invite" aria-label="Raw wedding footage">
-    <p>Want to see more from your wedding day? Raw footage includes unedited clips captured throughout the day. If you’d like a copy, reach out for availability, pricing, and delivery details.</p>
+    <p>Want to see more from your wedding day? Raw footage includes unedited clips captured throughout the day. If you’d like a copy, reach out to us for availability, pricing, and delivery details.</p>
     <a href="mailto:trajuan@theweddinggoats.com?subject=Austin%20%2B%20Amberlee%20%E2%80%94%20Raw%20Footage">Ask About Raw Footage</a>
   </aside>
   <aside class="review-invite" aria-label="Google review invitation">
-    <p>If you’d like to share what it was like working with me, I’d be grateful for a Google review. It helps other couples find The Wedding Goats.</p>
+    <p>If you’d like to share what it was like working with us, we’d be grateful for a Google review. It helps other couples find The Wedding Goats.</p>
     <a href="https://maps.app.goo.gl/jxG4RarM5c9pqG1u7" target="_blank" rel="noopener noreferrer">Leave a Google Review</a>
   </aside>
   <aside class="review-invite" aria-label="Optional tip">
-    <p>If you’d like to leave a tip, it’s entirely optional and sincerely appreciated.</p>
+    <p>If you’d like to leave a tip, it’s entirely optional, and we sincerely appreciate it.</p>
     <details class="tip"TIP_OPEN>
       <summary>Leave a Tip</summary>
       <form method="post" action="/austin-amberlee">
