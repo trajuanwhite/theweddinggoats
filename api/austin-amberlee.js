@@ -1,15 +1,90 @@
-export default function handler(req, res) {
+import { createHash, randomUUID } from 'node:crypto';
+
+const screeningUrl = 'https://www.theweddinggoats.com/austin-amberlee';
+const checkoutHosts = new Set(['square.link', 'checkout.square.site']);
+
+function renderScreening(res, status = 200, error = '', requestId = randomUUID()) {
+  return res.status(status).send(screening
+    .replace('TIP_REQUEST_ID', requestId)
+    .replace('TIP_OPEN', error ? ' open' : '')
+    .replace('TIP_ERROR', error ? '<p role="alert">' + error + '</p>' : ''));
+}
+
+async function startTipCheckout(req, res) {
+  if (req.headers.origin !== new URL(screeningUrl).origin) {
+    return res.status(403).end();
+  }
+
+  const form = typeof req.body === 'string' ? Object.fromEntries(new URLSearchParams(req.body)) : req.body;
+  const amount = form?.amount;
+  const requestId = form?.requestId;
+  if (typeof amount !== 'string' || !/^\d{1,7}(?:\.\d{1,2})?$/.test(amount)
+      || typeof requestId !== 'string' || !/^[a-f0-9-]{36}$/.test(requestId)) {
+    return renderScreening(res, 400, 'Enter a tip amount in dollars and cents.');
+  }
+
+  const [dollars, cents = ''] = amount.split('.');
+  const amountInCents = Number(dollars) * 100 + Number(cents.padEnd(2, '0'));
+  if (amountInCents < 100) {
+    return renderScreening(res, 400, 'Enter a tip amount of at least $1.', requestId);
+  }
+
+  const accessToken = process.env.SQUARE_ACCESS_TOKEN;
+  const locationId = process.env.SQUARE_LOCATION_ID;
+  const isProduction = process.env.SQUARE_ENVIRONMENT?.toLowerCase() === 'production';
+  const unavailable = 'Square checkout is temporarily unavailable. Please try again later.';
+  if (!accessToken || !locationId || !isProduction) {
+    return renderScreening(res, 503, unavailable, requestId);
+  }
+
+  try {
+    const response = await fetch('https://connect.squareup.com/v2/online-checkout/payment-links', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + accessToken,
+        'Content-Type': 'application/json',
+        'Square-Version': '2026-08-19'
+      },
+      signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({
+        idempotency_key: createHash('sha256').update('austin-amberlee-tip:' + requestId + ':' + amountInCents).digest('hex').slice(0, 45),
+        quick_pay: {
+          name: 'Wedding Film Tip | Austin + Amberlee',
+          price_money: { amount: amountInCents, currency: 'USD' },
+          location_id: locationId
+        },
+        checkout_options: { allow_tipping: false, redirect_url: screeningUrl }
+      })
+    });
+    if (!response.ok) {
+      console.error('Square tip checkout rejected:', response.status);
+      return renderScreening(res, 502, unavailable, requestId);
+    }
+
+    const result = await response.json();
+    const checkoutUrl = new URL(result.payment_link.url);
+    if (checkoutUrl.protocol !== 'https:' || !checkoutHosts.has(checkoutUrl.hostname)) {
+      return renderScreening(res, 502, unavailable, requestId);
+    }
+
+    res.setHeader('Location', checkoutUrl.href);
+    return res.status(303).end();
+  } catch (error) {
+    console.error('Square tip checkout failed:', error.name);
+    return renderScreening(res, 502, unavailable, requestId);
+  }
+}
+
+export default async function handler(req, res) {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Referrer-Policy', 'same-origin');
 
-  if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET');
-    return res.status(405).end();
-  }
-
-  return res.status(200).send(screening);
+  if (req.method === 'GET') return renderScreening(res);
+  if (req.method === 'POST') return startTipCheckout(req, res);
+  res.setHeader('Allow', 'GET, POST');
+  return res.status(405).end();
 }
 
 const styles = `<style>
@@ -22,7 +97,7 @@ header{text-align:center;padding:1.5rem 0;border-bottom:1px solid var(--line);fo
 h1,h2{font-family:Georgia,serif;font-weight:400;line-height:1.05}
 h1{font-size:clamp(2.7rem,7vw,5.8rem);margin:.12em 0 0}
 .kicker{margin:0}
-.kicker,.actions a,.actions button,.review-invite a{font-family:inherit;font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.kicker,.actions a,.actions button,.review-invite a,.tip summary{font-family:inherit;font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
 .note{max-width:39rem;margin:0 auto 2rem;color:var(--ink);text-align:center}
 .note h2{font-size:1.65rem;margin:0 0 .5rem}
 .signature{font-family:Georgia,serif;font-style:italic;color:var(--muted)}
@@ -48,6 +123,10 @@ video{width:min(100%,120svh);aspect-ratio:3/2;display:block;margin-inline:auto;o
 .review-invite a{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.34em}
 .review-invite a:hover{text-decoration-thickness:2px}
 .review-invite a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.tip summary{cursor:pointer;display:list-item;width:max-content;margin-inline:auto;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.34em}
+.tip form{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.65rem;margin-top:1rem}
+.tip input{width:6.5rem;min-height:44px;padding:.55rem;border:1px solid var(--line);border-radius:.35rem;background:#fffdf9;color:var(--ink);font:inherit}
+.tip [role="alert"]{margin-top:1rem}
 </style>`;
 
 const shareMeta = `<meta property="og:type" content="website">
@@ -103,8 +182,17 @@ ${styles}
     <a href="https://maps.app.goo.gl/jxG4RarM5c9pqG1u7" target="_blank" rel="noopener noreferrer">Leave a Google Review</a>
   </aside>
   <aside class="review-invite" aria-label="Optional tip">
-    <p>If you’d like to leave a tip, it’s entirely optional and sincerely appreciated. Email me for the payment details.</p>
-    <a href="mailto:trajuan@theweddinggoats.com?subject=Austin%20%2B%20Amberlee%20%E2%80%94%20Wedding%20Film%20Tip">Ask About Leaving a Tip</a>
+    <p>If you’d like to leave a tip, it’s entirely optional and sincerely appreciated.</p>
+    <details class="tip"TIP_OPEN>
+      <summary>Leave a Tip</summary>
+      <form method="post" action="/austin-amberlee">
+        <input type="hidden" name="requestId" value="TIP_REQUEST_ID">
+        <label for="tip-amount">Amount (USD)</label>
+        <input type="number" id="tip-amount" name="amount" min="1" step="0.01" inputmode="decimal" required>
+        <button type="submit">Continue to Square</button>
+      </form>
+      TIP_ERROR
+    </details>
   </aside>
 </main>
 <script>
