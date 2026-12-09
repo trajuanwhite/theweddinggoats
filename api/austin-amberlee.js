@@ -114,8 +114,9 @@ button{background:var(--dark);color:var(--paper)}
 [hidden]{display:none!important}
 video{width:min(100%,120svh);aspect-ratio:3/2;display:block;margin-inline:auto;object-fit:contain;background:var(--dark)}
 .actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem 1.75rem;margin-top:.9rem}
-.actions a,.actions button{display:inline-flex;align-items:center;padding:.45rem .2rem;border:0;border-radius:0;background:transparent;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.34em}
-.actions a:hover,.actions button:hover{text-decoration-thickness:2px}
+.actions a,.actions button{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:0;background:transparent;text-decoration:none}
+.actions svg{width:24px;height:24px}
+.actions a:hover,.actions button:hover{color:var(--dark)}
 .actions a:focus-visible,.actions button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 #share-status{text-align:center;color:var(--muted)}
 .review-invite{text-align:center;max-width:32rem;margin:2rem auto 0;padding-top:1.25rem;border-top:1px solid var(--line)}
@@ -172,8 +173,8 @@ ${styles}
   <video controls playsinline preload="none" poster="/assets/images/austin-amberlee-vows-hd.webp"></video>
 </section>
   <div class="actions">
-    <a href="https://www.dropbox.com/scl/fi/tt9otw8g5u83o8rifoqby/Austin-Amberlee.mp4?rlkey=hscwnk2unbe3csvzy6mhigzfm&amp;dl=1">Download Your Film</a>
-    <button type="button" id="share">Share With Family</button>
+    <a href="https://www.dropbox.com/scl/fi/tt9otw8g5u83o8rifoqby/Austin-Amberlee.mp4?rlkey=hscwnk2unbe3csvzy6mhigzfm&amp;dl=1" aria-label="Download your film" title="Download your film"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>
+    <button type="button" id="share" aria-label="Share with family" title="Share with family"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5v11h14V10h-2"/></svg></button>
   </div>
   <p role="status" id="share-status"></p>
   <aside class="review-invite" aria-label="Raw wedding footage">
