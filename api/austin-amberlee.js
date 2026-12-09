@@ -55,15 +55,17 @@ h1{font-size:clamp(2.7rem,7vw,5.8rem);margin:.12em 0 0}
 .screen img{width:100%;height:100%;object-fit:cover;filter:saturate(1.17)}
 .screen,video{border-radius:1.25rem}
 .screen button{position:absolute}
-button,.actions a{min-height:44px;font:inherit;border:1px solid var(--dark);border-radius:999px;padding:.6rem 1.15rem;cursor:pointer}
+button{min-height:44px;font:inherit;border:1px solid var(--dark);border-radius:999px;padding:.6rem 1.15rem;cursor:pointer}
 button{background:var(--dark);color:var(--paper)}
 .screen button{box-shadow:0 2px 14px #0004}
 [hidden]{display:none!important}
 form{display:grid;gap:.65rem;max-width:20rem;margin:1.25rem auto 2.5rem;text-align:left}
 input{min-width:0;font:inherit;background:#fffdf9;color:var(--ink);border:1px solid var(--accent);padding:.6rem}
 video{width:min(100%,120svh);aspect-ratio:3/2;display:block;margin-inline:auto;object-fit:contain;background:var(--dark)}
-.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.65rem;margin-top:1.25rem}
-.actions a,.actions button{background:transparent;color:var(--ink);text-decoration:none}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem 1.75rem;margin-top:.9rem}
+.actions a,.actions button{display:inline-flex;align-items:center;padding:.45rem .2rem;border:0;border-radius:0;background:transparent;color:var(--ink);font-family:Georgia,serif;font-size:1rem;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.34em}
+.actions a:hover,.actions button:hover{text-decoration-thickness:2px}
+.actions a:focus-visible,.actions button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 #share-status{text-align:center;color:var(--muted)}
 </style>`;
 
