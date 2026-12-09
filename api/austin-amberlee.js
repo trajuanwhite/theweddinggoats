@@ -1,41 +1,15 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
-
-const accessVerifier = Buffer.from('6f2fc6bb6acb2e13afaf5643271e33aa690357755ef44b0fa914f2953eba099d', 'hex');
-const cookieName = '__Host-wedding-goats-austin-amberlee';
-const hash = value => createHash('sha256').update(value).digest('hex');
-
-function hasAccess(proof) {
-  return typeof proof === 'string' && /^[a-f0-9]{64}$/.test(proof)
-    && timingSafeEqual(Buffer.from(hash(proof), 'hex'), accessVerifier);
-}
-
 export default function handler(req, res) {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   res.setHeader('Referrer-Policy', 'no-referrer');
 
-  if (req.method === 'POST') {
-    const form = typeof req.body === 'string' ? Object.fromEntries(new URLSearchParams(req.body)) : req.body;
-    const code = form?.code;
-    const proof = typeof code === 'string' && code.length <= 80 ? hash(code.trim()) : null;
-    if (!hasAccess(proof)) {
-      return res.status(401).send(gate.replace('ACCESS_MESSAGE', '<p role="alert">That code did not match. Please try again.</p>'));
-    }
-
-    res.setHeader('Set-Cookie', cookieName + '=' + proof + '; Path=/; Secure; HttpOnly; SameSite=Lax');
-    res.setHeader('Location', '/austin-amberlee');
-    return res.status(303).end();
-  }
-
   if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET, POST');
+    res.setHeader('Allow', 'GET');
     return res.status(405).end();
   }
 
-  const cookie = (req.headers.cookie || '').split(';').map(value => value.trim())
-    .find(value => value.startsWith(cookieName + '='));
-  return res.status(200).send(hasAccess(cookie?.slice(cookieName.length + 1)) ? screening : gate.replace('ACCESS_MESSAGE', ''));
+  return res.status(200).send(screening);
 }
 
 const styles = `<style>
@@ -59,8 +33,6 @@ button{min-height:44px;font:inherit;border:1px solid var(--dark);border-radius:9
 button{background:var(--dark);color:var(--paper)}
 .screen button{box-shadow:0 2px 14px #0004}
 [hidden]{display:none!important}
-form{display:grid;gap:.65rem;max-width:20rem;margin:1.25rem auto 2.5rem;text-align:left}
-input{min-width:0;font:inherit;background:#fffdf9;color:var(--ink);border:1px solid var(--accent);padding:.6rem}
 video{width:min(100%,120svh);aspect-ratio:3/2;display:block;margin-inline:auto;object-fit:contain;background:var(--dark)}
 .actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem 1.75rem;margin-top:.9rem}
 .actions a,.actions button{display:inline-flex;align-items:center;padding:.45rem .2rem;border:0;border-radius:0;background:transparent;color:var(--ink);font-family:Georgia,serif;font-size:1rem;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.34em}
@@ -75,7 +47,7 @@ video{width:min(100%,120svh);aspect-ratio:3/2;display:block;margin-inline:auto;o
 const shareMeta = `<meta property="og:type" content="website">
 <meta property="og:site_name" content="The Wedding Goats">
 <meta property="og:title" content="Austin + Amberlee | The Wedding Goats">
-<meta property="og:description" content="Austin and Amberlee’s private wedding film screening.">
+<meta property="og:description" content="Austin and Amberlee’s wedding film screening.">
 <meta property="og:url" content="https://www.theweddinggoats.com/austin-amberlee">
 <meta property="og:image" content="https://www.theweddinggoats.com/assets/images/austin-amberlee-share.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -83,36 +55,6 @@ const shareMeta = `<meta property="og:type" content="website">
 <meta property="og:image:height" content="800">
 <meta property="og:image:alt" content="Austin and Amberlee holding hands during their wedding ceremony">
 <meta name="twitter:card" content="summary_large_image">`;
-
-const gate = `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
-<title>Austin + Amberlee | The Wedding Goats</title>
-${shareMeta}
-${styles}
-</head>
-<body>
-<main>
-<header>The Wedding Goats</header>
-<section class="intro" aria-labelledby="couple">
-  <div>
-    <p class="kicker">Your wedding film</p>
-    <h1 id="couple">Austin + Amberlee</h1>
-    <form method="post" action="/austin-amberlee">
-      <label for="code">Screening access code</label>
-      <input name="code" id="code" type="password" maxlength="80" required>
-      <button type="submit">Open Screening</button>
-      ACCESS_MESSAGE
-    </form>
-  </div>
-</section>
-</main>
-</body>
-</html>
-`;
 
 const screening = `<!doctype html>
 <html lang="en">
@@ -169,9 +111,9 @@ document.querySelector('#share').addEventListener('click', async () => {
   const status = document.querySelector('#share-status');
   try {
     await navigator.clipboard.writeText(location.origin + '/austin-amberlee');
-    status.textContent = 'Screening link copied. Share the access code separately.';
+    status.textContent = 'Screening link copied.';
   } catch {
-    status.textContent = 'Copy the address from your browser and share the access code separately.';
+    status.textContent = 'Copy the screening link from your browser’s address bar.';
   }
 });
 </script>
