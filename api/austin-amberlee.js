@@ -60,7 +60,7 @@ button{background:var(--dark);color:var(--paper)}
 [hidden]{display:none!important}
 form{display:grid;gap:.65rem;max-width:20rem;margin:1.25rem auto 2.5rem;text-align:left}
 input{min-width:0;font:inherit;background:#fffdf9;color:var(--ink);border:1px solid var(--accent);padding:.6rem}
-video{width:100%;max-height:80vh;display:block;background:var(--dark)}
+video{width:min(100%,120svh);aspect-ratio:3/2;display:block;margin-inline:auto;object-fit:contain;background:var(--dark)}
 .actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.65rem;margin-top:1.25rem}
 .actions a,.actions button{background:transparent;color:var(--ink);text-decoration:none}
 #share-status{text-align:center;color:var(--muted)}
