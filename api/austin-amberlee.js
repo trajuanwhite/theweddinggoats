@@ -38,6 +38,34 @@ export default function handler(req, res) {
   return res.status(200).send(hasAccess(cookie?.slice(cookieName.length + 1)) ? screening : gate.replace('ACCESS_MESSAGE', ''));
 }
 
+const styles = `<style>
+:root{--paper:#f7f3eb;--paper2:#eee7dc;--ink:#1e1d1a;--muted:#746d63;--line:rgba(30,29,26,.14);--accent:#8f7459;--dark:#24211d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 'DM Sans',system-ui,sans-serif}
+main{width:min(100% - 2rem,68rem);margin:auto;padding-bottom:3rem}
+header{text-align:center;padding:1.5rem 0;border-bottom:1px solid var(--line);font-size:.75rem;letter-spacing:.22em;text-transform:uppercase}
+.intro{text-align:center;padding:clamp(2rem,5vw,4rem) 0 1.25rem}
+h1,h2{font-family:Georgia,serif;font-weight:400;line-height:1.05}
+h1{font-size:clamp(2.7rem,7vw,5.8rem);margin:.12em 0 0}
+.kicker{margin:0;font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.note{max-width:39rem;margin:0 auto 2rem;color:var(--ink)}
+.note h2{font-size:1.65rem;margin:0 0 .5rem}
+.signature{font-family:Georgia,serif;font-style:italic;color:var(--muted)}
+.screen{position:relative;display:grid;place-items:center;aspect-ratio:3/2;background:var(--paper2);overflow:hidden}
+.screen img{width:100%;height:100%;object-fit:cover;filter:saturate(1.17)}
+.screen button{position:absolute}
+button,.actions a{min-height:44px;font:inherit;border:1px solid var(--dark);border-radius:0;padding:.6rem 1.15rem;cursor:pointer}
+button{background:var(--dark);color:var(--paper)}
+.screen button{box-shadow:0 2px 14px #0004}
+[hidden]{display:none!important}
+form{display:grid;gap:.65rem;max-width:20rem;margin:1.25rem auto 2.5rem;text-align:left}
+input{min-width:0;font:inherit;background:#fffdf9;color:var(--ink);border:1px solid var(--accent);padding:.6rem}
+video{width:100%;max-height:80vh;display:block;background:var(--dark)}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.65rem;margin-top:1.25rem}
+.actions a,.actions button{background:transparent;color:var(--ink);text-decoration:none}
+#share-status{text-align:center;color:var(--muted)}
+</style>`;
+
 const gate = `<!doctype html>
 <html lang="en">
 <head>
@@ -45,33 +73,12 @@ const gate = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Austin + Amberlee | The Wedding Goats</title>
-<style>
-:root{color-scheme:dark;--cream:#f9f4ec;--muted:#d2c6b5;--gold:#d7b48b;--ink:#201e19}
-*{box-sizing:border-box}
-body{margin:0;background:var(--ink);color:var(--cream);font:16px/1.65 system-ui,sans-serif}
-main{max-width:78rem;margin:auto;padding:clamp(1rem,4vw,3rem)}
-header{text-align:center;padding:1.5rem 0 2.5rem;font-size:.76rem;letter-spacing:.24em;text-transform:uppercase}
-.screen{position:relative;isolation:isolate;min-height:clamp(30rem,63vw,42rem);display:grid;place-items:end center;text-align:center;padding:2.5rem 1rem;overflow:hidden}
-.screen img,.screen::after{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-.screen img{object-fit:cover;object-position:center 36%;filter:saturate(1.17)}
-.screen::after{content:"";background:linear-gradient(180deg,transparent 28%,#1e1914 100%);opacity:.87}
-h1,h2{font-family:Georgia,serif;font-weight:400;line-height:1.05}
-h1{font-size:clamp(2.75rem,7vw,6rem);margin:.28em 0}
-.kicker{margin:0;font-size:.7rem;letter-spacing:.24em;text-transform:uppercase;color:var(--gold)}
-button{font:inherit;border:1px solid var(--gold);border-radius:0;padding:.7rem 1.25rem;background:var(--cream);color:var(--ink)}
-button{cursor:pointer} a{color:var(--gold)} [hidden]{display:none!important} form{display:grid;gap:.5rem;max-width:20rem;margin:auto} input{font:inherit;background:#27231e;color:var(--cream);border:1px solid var(--gold);padding:.6rem} video{width:100%;max-height:80vh;display:block;background:#000} .actions a{border:1px solid var(--gold);padding:.7rem 1.25rem;text-decoration:none;color:var(--cream)}
-.note{max-width:36rem;margin:clamp(3rem,8vw,6rem) auto;color:var(--muted)}
-.note h2{color:var(--cream);font-size:clamp(1.8rem,4vw,2.6rem)}
-.note .signature{font-family:Georgia,serif;font-style:italic;color:var(--gold)}
-.actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:2rem}
-.actions button{background:transparent;color:var(--cream)}
-</style>
+${styles}
 </head>
 <body>
 <main>
 <header>The Wedding Goats</header>
-<section class="screen" aria-labelledby="couple">
-  <img src="/assets/images/austin-amberlee-vows-hd.webp" alt="" width="3240" height="2160">
+<section class="intro" aria-labelledby="couple">
   <div>
     <p class="kicker">Your wedding film</p>
     <h1 id="couple">Austin + Amberlee</h1>
@@ -95,61 +102,42 @@ const screening = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Austin + Amberlee | The Wedding Goats</title>
-<style>
-:root{color-scheme:dark;--cream:#f9f4ec;--muted:#d2c6b5;--gold:#d7b48b;--ink:#201e19}
-*{box-sizing:border-box}
-body{margin:0;background:var(--ink);color:var(--cream);font:16px/1.65 system-ui,sans-serif}
-main{max-width:78rem;margin:auto;padding:clamp(1rem,4vw,3rem)}
-header{text-align:center;padding:1.5rem 0 2.5rem;font-size:.76rem;letter-spacing:.24em;text-transform:uppercase}
-.screen{position:relative;isolation:isolate;min-height:clamp(30rem,63vw,42rem);display:grid;place-items:end center;text-align:center;padding:2.5rem 1rem;overflow:hidden}
-.screen img,.screen::after{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-.screen img{object-fit:cover;object-position:center 36%;filter:saturate(1.17)}
-.screen::after{content:"";background:linear-gradient(180deg,transparent 28%,#1e1914 100%);opacity:.87}
-h1,h2{font-family:Georgia,serif;font-weight:400;line-height:1.05}
-h1{font-size:clamp(2.75rem,7vw,6rem);margin:.28em 0}
-.kicker{margin:0;font-size:.7rem;letter-spacing:.24em;text-transform:uppercase;color:var(--gold)}
-button{font:inherit;border:1px solid var(--gold);border-radius:0;padding:.7rem 1.25rem;background:var(--cream);color:var(--ink)}
-button{cursor:pointer} a{color:var(--gold)} [hidden]{display:none!important} form{display:grid;gap:.5rem;max-width:20rem;margin:auto} input{font:inherit;background:#27231e;color:var(--cream);border:1px solid var(--gold);padding:.6rem} video{width:100%;max-height:80vh;display:block;background:#000} .actions a{border:1px solid var(--gold);padding:.7rem 1.25rem;text-decoration:none;color:var(--cream)}
-.note{max-width:36rem;margin:clamp(3rem,8vw,6rem) auto;color:var(--muted)}
-.note h2{color:var(--cream);font-size:clamp(1.8rem,4vw,2.6rem)}
-.note .signature{font-family:Georgia,serif;font-style:italic;color:var(--gold)}
-.actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:2rem}
-.actions button{background:transparent;color:var(--cream)}
-</style>
+${styles}
 </head>
 <body>
 <main>
 <header>The Wedding Goats</header>
-<section class="screen" aria-labelledby="couple">
-  <img src="/assets/images/austin-amberlee-vows-hd.webp" alt="" width="3240" height="2160">
-  <div>
-    <p class="kicker">Your wedding film</p>
-    <h1 id="couple">Austin + Amberlee</h1>
-    <button type="button" id="watch">Watch Your Film</button>
-  </div>
-</section>
-<section id="player" hidden aria-label="Wedding film">
-  <video controls playsinline preload="none" poster="/assets/images/austin-amberlee-vows-hd.webp"></video>
-  <p><a href="https://www.dropbox.com/scl/fi/tt9otw8g5u83o8rifoqby/Austin-Amberlee.mp4?rlkey=hscwnk2unbe3csvzy6mhigzfm&amp;dl=1">Open the film in Dropbox</a></p>
+<section class="intro" aria-labelledby="couple">
+  <p class="kicker">Your wedding film</p>
+  <h1 id="couple">Austin + Amberlee</h1>
 </section>
 <section class="note" aria-labelledby="letter">
   <h2 id="letter">Austin and Amberlee,</h2>
   <p>I keep coming back to the way you two looked at each other while holding hands at the altar. I hope this film takes you back to that moment, lets you hear the voices you love, and gives you a chance to notice a few things you missed the first time around.</p>
   <p>Thank you for trusting me to capture your day.</p>
   <p class="signature">TraJuan, The Wedding Goats</p>
+</section>
+<section class="screen" id="cover" aria-label="Watch the wedding film">
+  <img src="/assets/images/austin-amberlee-vows-hd.webp" alt="" width="3240" height="2160">
+  <button type="button" id="watch">Watch Your Film</button>
+</section>
+<section id="player" hidden aria-label="Wedding film">
+  <video controls playsinline preload="none" poster="/assets/images/austin-amberlee-vows-hd.webp"></video>
+</section>
   <div class="actions">
     <a href="https://www.dropbox.com/scl/fi/tt9otw8g5u83o8rifoqby/Austin-Amberlee.mp4?rlkey=hscwnk2unbe3csvzy6mhigzfm&amp;dl=1">Download Your Film</a>
     <button type="button" id="share">Share With Family</button>
   </div>
   <p role="status" id="share-status"></p>
-</section>
 </main>
 <script>
 const player = document.querySelector('#player');
 const video = player.querySelector('video');
 document.querySelector('#watch').addEventListener('click', () => {
+  document.querySelector('#cover').hidden = true;
   player.hidden = false;
   if (!video.src) video.src = 'https://www.dropbox.com/scl/fi/tt9otw8g5u83o8rifoqby/Austin-Amberlee.mp4?rlkey=hscwnk2unbe3csvzy6mhigzfm&raw=1';
+  video.focus({preventScroll:true});
   player.scrollIntoView({block:'start'});
   video.play().catch(() => {});
 });
