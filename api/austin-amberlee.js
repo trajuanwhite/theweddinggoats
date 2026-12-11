@@ -198,7 +198,7 @@ ${styles}
 </section>
   <div class="actions">
     <a href="https://www.dropbox.com/scl/fi/tt9otw8g5u83o8rifoqby/Austin-Amberlee.mp4?rlkey=hscwnk2unbe3csvzy6mhigzfm&amp;dl=1" aria-label="Download your film" title="Download your film"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>
-    <button type="button" id="write" title="Leave a love note" aria-label="Leave a love note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg></button>
+    <a href="https://maps.app.goo.gl/jxG4RarM5c9pqG1u7" target="_blank" rel="noopener noreferrer" title="Leave a Google review" aria-label="Leave a Google review"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M21.8 12.23c0-.71-.06-1.4-.18-2.05H12v3.87h5.5c-.24 1.25-.95 2.31-2.02 3.02v.01A6.2 6.2 0 0 1 12 18.06a6.06 6.06 0 1 1 0-12.12c1.47 0 2.79.51 3.83 1.5l2.87-2.87A9.7 9.7 0 0 0 12 2a10 10 0 1 0 0 20c5.74 0 9.8-4.04 9.8-9.77Z"/></svg></a>
     <button type="button" id="share" aria-label="Share with family" title="Share with family"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5v11h14V10h-2"/></svg></button>
   </div>
   <p role="status" id="share-status"></p>
@@ -216,10 +216,6 @@ ${styles}
     <button id="keepsake" hidden>Print or save as PDF</button>
     <div id="letters"></div>
   </section>
-  <aside class="review-invite" aria-label="Google review invitation">
-    <p>If you’d like to share what it was like working with us, we’d be grateful for a Google review. It helps other couples find The Wedding Goats.</p>
-    <a href="https://maps.app.goo.gl/jxG4RarM5c9pqG1u7" target="_blank" rel="noopener noreferrer">Leave a Google Review</a>
-  </aside>
   <aside class="review-invite" aria-label="Optional tip">
     <p>If you’d like to leave a tip, it’s entirely optional, and we sincerely appreciate it.</p>
     <details class="tip"TIP_OPEN>
@@ -262,7 +258,6 @@ if(location.hash.startsWith('#manage=')){
  sessionStorage.setItem('aaBook',owner);
  history.replaceState(null,'',location.pathname);
 }
-el('write').onclick=()=>{el('book').scrollIntoView();form.elements.signature.focus({preventScroll:true})};
 el('keepsake').onclick=()=>window.print();
 async function refresh(op='list',item=null,fields={}){
  const resp=await fetch('/api/austin-amberlee?notes=1',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,item,owner_key:owner,...fields})});
