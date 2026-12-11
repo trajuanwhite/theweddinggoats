@@ -81,6 +81,17 @@ export default async function handler(req, res) {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   res.setHeader('Referrer-Policy', 'same-origin');
 
+  if(req.method==='POST' && req.query?.notes==='1'){
+    res.setHeader('Content-Type','application/json');
+    if(!req.headers['content-type']?.startsWith('application/json') || req.body?.website) return res.status(400).json({});
+    const {op,item,owner_key,signature,note}=req.body||{};
+    const result=await fetch('https://jjzjqjvdnaeuftptvmyw.supabase.co/rest/v1/rpc/twg_notes',{
+      method:'POST',headers:{apikey:'sb_publishable_QPQY6u-wJBKULuaEgsG4lA_KiWCwhN4','Content-Type':'application/json'},
+      body:JSON.stringify({book_key:'0e7ad18e2c256d629ca115d88981c4f879fef6d387d4402d',op,item,owner_key,signature,note})
+    });
+    if(!result.ok)return res.status(400).json({});
+    return res.json(await result.json());
+  }
   if (req.method === 'GET') return renderScreening(res);
   if (req.method === 'POST') return startTipCheckout(req, res);
   res.setHeader('Allow', 'GET, POST');
@@ -128,6 +139,19 @@ video{width:min(100%,120svh);aspect-ratio:3/2;display:block;margin-inline:auto;o
 .tip form{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.65rem;margin-top:1rem}
 .tip input{width:6.5rem;min-height:44px;padding:.55rem;border:1px solid var(--line);border-radius:.35rem;background:#fffdf9;color:var(--ink);font:inherit}
 .tip [role="alert"]{margin-top:1rem}
+
+#book{max-width:34rem;text-align:center;margin:2rem auto;border-top:1px solid var(--line);padding-top:2rem}
+#book h2{font:normal 2.2rem Georgia,serif;margin:0}
+#book form{display:grid;text-align:left;gap:.8rem;margin:1rem auto}
+#book input,#book textarea{display:block;width:100%;box-sizing:border-box;background:transparent;border:1px solid var(--accent);color:inherit;font:1rem/1.5 Georgia;padding:.75rem;margin-top:.35rem;border-radius:6px}
+#book article{border-top:1px solid var(--line);margin-top:1.5rem;padding:1rem;overflow-wrap:anywhere;break-inside:avoid}
+#book article p{white-space:pre-wrap;font:1.2rem/1.55 Georgia}
+#book cite{display:block;font:italic 1.6rem "Snell Roundhand","Segoe Script",Georgia,serif;color:#795c42}
+#book article button,#keepsake{background:transparent;color:inherit;border:0;text-decoration:underline;font-size:.9rem}
+@media print{
+main>*:not(.intro):not(:has(#book)):not(#book),main *:has(>#book)>*:not(#book),#book form,#book button,#book>p,.intro .kicker,body>div{display:none!important}
+#book{border:none;margin:auto}#book:before{content:"";display:block;height:50mm;background:center/cover url('/assets/images/austin-amberlee-share.jpg');print-color-adjust:exact}
+}
 </style>`;
 
 const shareMeta = `<meta property="og:type" content="website">
@@ -174,9 +198,24 @@ ${styles}
 </section>
   <div class="actions">
     <a href="https://www.dropbox.com/scl/fi/tt9otw8g5u83o8rifoqby/Austin-Amberlee.mp4?rlkey=hscwnk2unbe3csvzy6mhigzfm&amp;dl=1" aria-label="Download your film" title="Download your film"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>
+    <button type="button" id="write" title="Leave a love note" aria-label="Leave a love note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg></button>
     <button type="button" id="share" aria-label="Share with family" title="Share with family"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5v11h14V10h-2"/></svg></button>
   </div>
   <p role="status" id="share-status"></p>
+  <section id="book" aria-labelledby="bookTitle">
+    <h2 id="bookTitle">Love Notes</h2>
+    <p>What moment made you smile? Leave Austin and Amberlee a memory or a wish for the years ahead.</p>
+    <form id="letterForm">
+      <label>Your name<input name="signature" autocomplete="name" maxlength="60" required></label>
+      <label>Your note<textarea rows="4" name="note" maxlength="600" required></textarea></label>
+      <input name="website" hidden tabindex="-1" autocomplete="off">
+      <small>Anyone with the film link can read your name and note. Please leave out links and private details.</small>
+      <button>Leave a note</button>
+    </form>
+    <p role="status" id="feedback"></p>
+    <button id="keepsake" hidden>Print or save as PDF</button>
+    <div id="letters"></div>
+  </section>
   <aside class="review-invite" aria-label="Raw wedding footage">
     <p>Want to see more from your wedding day? Raw footage includes unedited clips captured throughout the day. If you’d like a copy, reach out to us for availability, pricing, and delivery details.</p>
     <a href="mailto:trajuan@theweddinggoats.com?subject=Austin%20%2B%20Amberlee%20%E2%80%94%20Raw%20Footage">Ask About Raw Footage</a>
@@ -219,6 +258,46 @@ document.querySelector('#share').addEventListener('click', async () => {
     status.textContent = 'Copy the screening link from your browser’s address bar.';
   }
 });
+
+{
+const el=id=>document.getElementById(id), form=el('letterForm'), feedback=el('feedback');
+const owner=new URLSearchParams(location.hash.slice(1)).get('manage')||sessionStorage.getItem('aaBook')||'';
+if(location.hash.startsWith('#manage=')){
+ sessionStorage.setItem('aaBook',owner);
+ history.replaceState(null,'',location.pathname);
+}
+el('write').onclick=()=>{el('book').scrollIntoView();form.elements.signature.focus({preventScroll:true})};
+el('keepsake').onclick=()=>window.print();
+async function refresh(op='list',item=null,fields={}){
+ const resp=await fetch('/api/austin-amberlee?notes=1',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,item,owner_key:owner,...fields})});
+ if(!resp.ok)throw Error();
+ const data=await resp.json();
+ el('keepsake').hidden=!data.manager||!data.notes.length;
+ el('letters').replaceChildren(...data.notes.map(n=>{
+ const card=document.createElement('article');
+ function add(tag,t){const child=document.createElement(tag);child.textContent=t;card.append(child);return child}
+ add('p',n.message);add('cite',(n.loved?'♥  ':'')+n.name);
+ if(data.manager)for(const action of ['heart','remove']){
+ const btn=add('button',action==='heart'?(n.loved?'Undo heart':'Heart'):'Remove');
+ btn.onclick=async()=>{
+ if(action==='remove'&&!confirm('Permanently remove this note?'))return;
+ btn.disabled=true;
+ try{await refresh(action,n.id)}catch{feedback.textContent='Could not update this note. Please retry.';btn.disabled=false}
+ }};
+ return card;
+ }));
+}
+form.onsubmit=async e=>{
+ e.preventDefault();
+ const fields=Object.fromEntries(new FormData(form));
+ if(!fields.signature.trim()||!fields.note.trim()||/https?:|www[.]/i.test(fields.note+fields.signature)){feedback.textContent='Add your name and a note without links.';return}
+ const btn=form.querySelector('button');btn.disabled=true;feedback.textContent='Saving…';
+ try{await refresh('add',crypto.randomUUID(),fields);form.reset();feedback.textContent='Thank you! Your note is in the guestbook.'}
+ catch{feedback.textContent='We couldn’t confirm your note. Please try again in a minute.'}
+ finally{btn.disabled=false}
+};
+refresh().catch(()=>feedback.textContent='Unable to load notes. Please refresh to try again.');
+}
 </script>
 </body>
 </html>
