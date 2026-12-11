@@ -216,10 +216,6 @@ ${styles}
     <button id="keepsake" hidden>Print or save as PDF</button>
     <div id="letters"></div>
   </section>
-  <aside class="review-invite" aria-label="Raw wedding footage">
-    <p>Want to see more from your wedding day? Raw footage includes unedited clips captured throughout the day. If you’d like a copy, reach out to us for availability, pricing, and delivery details.</p>
-    <a href="mailto:trajuan@theweddinggoats.com?subject=Austin%20%2B%20Amberlee%20%E2%80%94%20Raw%20Footage">Ask About Raw Footage</a>
-  </aside>
   <aside class="review-invite" aria-label="Google review invitation">
     <p>If you’d like to share what it was like working with us, we’d be grateful for a Google review. It helps other couples find The Wedding Goats.</p>
     <a href="https://maps.app.goo.gl/jxG4RarM5c9pqG1u7" target="_blank" rel="noopener noreferrer">Leave a Google Review</a>
