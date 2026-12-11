@@ -124,7 +124,7 @@ button{background:var(--dark);color:var(--paper)}
 .screen button:focus-visible{outline:2px solid var(--paper);outline-offset:4px}
 [hidden]{display:none!important}
 video{width:min(100%,120svh);aspect-ratio:3/2;display:block;margin-inline:auto;object-fit:contain;background:var(--dark)}
-.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem 1.75rem;margin-top:.9rem}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem clamp(.5rem,5vw,1.75rem);margin-top:.9rem}
 .actions a,.actions button{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:0;background:transparent;text-decoration:none}
 .actions svg{width:24px;height:24px}
 .actions a:hover,.actions button:hover{color:var(--dark)}
@@ -200,6 +200,7 @@ ${styles}
     <a href="https://www.dropbox.com/scl/fi/tt9otw8g5u83o8rifoqby/Austin-Amberlee.mp4?rlkey=hscwnk2unbe3csvzy6mhigzfm&amp;dl=1" aria-label="Download your film" title="Download your film"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>
     <a href="https://maps.app.goo.gl/jxG4RarM5c9pqG1u7" target="_blank" rel="noopener noreferrer" title="Leave a Google review" aria-label="Leave a Google review"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M21.8 12.23c0-.71-.06-1.4-.18-2.05H12v3.87h5.5c-.24 1.25-.95 2.31-2.02 3.02v.01A6.2 6.2 0 0 1 12 18.06a6.06 6.06 0 1 1 0-12.12c1.47 0 2.79.51 3.83 1.5l2.87-2.87A9.7 9.7 0 0 0 12 2a10 10 0 1 0 0 20c5.74 0 9.8-4.04 9.8-9.77Z"/></svg></a>
     <button type="button" id="share" aria-label="Share with family" title="Share with family"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5v11h14V10h-2"/></svg></button>
+    <button type="button" id="open-tip" title="Leave a tip" aria-label="Leave a tip" aria-controls="tip-form"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 5.5v13M15 8.7c-1.3-1.6-6-1.5-6 1 0 3.1 6 1.4 6 4.6 0 2.5-4.7 2.6-6 1"/></svg></button>
   </div>
   <p role="status" id="share-status"></p>
   <section id="book" aria-labelledby="bookTitle">
@@ -218,7 +219,7 @@ ${styles}
   </section>
   <aside class="review-invite" aria-label="Optional tip">
     <p>If you’d like to leave a tip, it’s entirely optional, and we sincerely appreciate it.</p>
-    <details class="tip"TIP_OPEN>
+    <details id="tip-form" class="tip"TIP_OPEN>
       <summary>Leave a Tip</summary>
       <form method="post" action="/austin-amberlee">
         <input type="hidden" name="requestId" value="TIP_REQUEST_ID">
@@ -231,6 +232,12 @@ ${styles}
   </aside>
 </main>
 <script>
+document.getElementById('open-tip').onclick=()=>{
+  const tip=document.getElementById('tip-form');
+  tip.open=true;
+  tip.scrollIntoView({block:'center'});
+  document.getElementById('tip-amount').focus({preventScroll:true});
+};
 const player = document.querySelector('#player');
 const video = player.querySelector('video');
 document.querySelector('#watch').addEventListener('click', () => {
