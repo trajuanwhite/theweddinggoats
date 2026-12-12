@@ -105,8 +105,40 @@ function verifiedSquareBookings(payments){
   }
   return out;
 }
+
+async function squareInvoices(){
+ const token=process.env.SQUARE_ACCESS_TOKEN,location=process.env.SQUARE_LOCATION_ID;
+ const rows=[];let cursor='';
+ for(let i=0;i<30;i++){
+  const qs=new URLSearchParams({location_id:location,limit:'100'});if(cursor)qs.set('cursor',cursor);
+  const response=await fetch('https://connect.squareup.com/v2/invoices?'+qs,{headers:{Authorization:'Bearer '+token,'Square-Version':'2026-08-19'},signal:AbortSignal.timeout(8000)});
+  if(!response.ok)throw Error('Invoice lookup returned HTTP '+response.status);
+  const data=await response.json();rows.push(...(data.invoices||[]));cursor=data.cursor;if(!cursor)return rows;
+ }
+ throw Error('Invoice history scan limit reached');
+}
+function invoiceCandidates(record,item,invoices){
+ const names=item[0].split(' &amp; ').map(x=>normalizeName(x)[0]);
+ return invoices.filter(i=>{
+  if(!['PAID','PARTIALLY_PAID','UNPAID','PAYMENT_PENDING','REFUNDED','PARTIALLY_REFUNDED'].includes(i.status))return false;
+  const p=i.primary_recipient||{}, words=normalizeName([p.given_name,p.family_name,i.title,i.description].join(' '));
+  const email=String(p.email_address||'').trim().toLowerCase();
+  return names.every(n=>words.includes(n))||(record.email&&email===record.email.trim().toLowerCase()&&/\bwedding\b/i.test([i.title,i.description].join(' ')));
+ });
+}
+function invoiceReview(record,item,invoices){
+ const candidates=invoiceCandidates(record,item,invoices);
+ if(!candidates.length)return '';
+ return '<details class="editor"><summary>'+candidates.length+' possible Square invoice'+(candidates.length===1?'':'s')+' — review before importing</summary>'+candidates.map(i=>{
+ const p=i.primary_recipient||{},requests=i.payment_requests||[],valid=requests.length&&requests.every(q=>q.computed_amount_money?.currency==='USD'&&Number.isSafeInteger(Number(q.computed_amount_money.amount)));
+ const total=valid?requests.reduce((a,q)=>a+Number(q.computed_amount_money.amount),0):null;
+ const link=invoiceLink(i.public_url);
+ return '<div style="padding:12px 0;border-bottom:1px solid #ddd"><strong>'+attr(i.title||'Square invoice')+'</strong><p>'+attr([p.given_name,p.family_name].filter(Boolean).join(' '))+' · '+attr(i.invoice_number||i.id)+' · '+attr(i.status)+'</p><p>Invoice total: '+money(total)+'</p>'+(link?'<a href="'+attr(link)+'" target="_blank" rel="noopener noreferrer">Review invoice ↗</a>':'<p>Open this invoice in Square using its number above.</p>')+'</div>';
+ }).join('')+'</details>';
+}
+
 async function syncSquare(){
-  const records=await directoryRequest(),bookings=verifiedSquareBookings(await squarePayments()),messages=[];
+  const records=await directoryRequest(),payments=await squarePayments(),bookings=verifiedSquareBookings(payments),messages=[];let invoices=[],invoiceError='';try{invoices=await squareInvoices()}catch(e){invoiceError=e.message}
   for(const record of records){
     const item=defaults.find(x=>x[2]==='/'+record.slug);if(!item)continue;
     const names=item[0].split(' &amp; ').map(x=>normalizeName(x)[0]);
@@ -126,7 +158,7 @@ async function syncSquare(){
     if(!record.payment_due_date)data.payment_due_date=new Date(Date.parse(b.date+'T00:00:00Z')-14*DAY).toISOString().slice(0,10);
     try{await directoryRequest('PATCH',record.slug,data);messages.push(name+': synced');}catch{messages.push(name+': save failed');}
   }
-  return messages.join(' · ');
+  return {message:'Scanned '+payments.length+' payments; '+bookings.length+' recognized website bookings; '+invoices.length+' invoices. '+messages.join(' · ')+(invoiceError?' · '+invoiceError:''),invoices};
 }
 
 function financial(record){
@@ -157,7 +189,7 @@ function editor(path,status,date,record){
   const id=path.slice(1),email=record?.email||'',phone=record?.phone||'';
   return '<details class="editor" id="edit-'+id+'"><summary> Edit client details</summary><form method="post" action="/clients"><input type="hidden" name="action" value="edit"><input type="hidden" name="slug" value="'+id+'"><label>Email<input name="email" type="email" maxlength="254" value="'+attr(email)+'"></label><label>Phone<input name="phone" type="tel" maxlength="32" value="'+attr(phone)+'"></label><label>Wedding date<input name="date" type="date" value="'+attr(date||'')+'"></label><label>Delivery status<select name="status">'+['Upcoming','In Progress','Delivered'].map(x=>'<option'+(x===status?' selected':'')+'>'+x+'</option>').join('')+'</select></label>'+bookingFields(record)+'<button>Save changes</button></form></details>';
 }
-function dashboard(records=[],notice="",ready=false){const clients=defaults.map(([name,status,path,date])=>{const record=records.find(x=>x.slug===path.slice(1));return [name,record?.status||status,path,record?record.wedding_date:date,record]});return page('<header>'+brand+'<form method="post" action="/clients"><input type="hidden" name="action" value="logout"><button class="secondary">Sign out</button></form></header><h1>Client Dashboard</h1><p>Manage bookings, payments and wedding film delivery.</p>'+(ready?'<form method="post" action="/clients" class="sync-form"><input type="hidden" name="action" value="sync-square"><button type="submit" class="secondary"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.5 8a7 7 0 0 1 12-2L20 9M4 15l2.5 3a7 7 0 0 0 12-2"/></svg> Sync Square</button></form>':'')+(notice?'<p role="status">'+attr(notice)+'</p>':'')+overview(clients)+'<section class="panel">'+clients.map(([name,status,path,date,record])=>'<article class="client"><div class="client-info"><h2>'+name+'</h2><span class="status">'+status+'</span></div>'+contactActions(path,record,ready)+financial(record)+timeline(status,date)+(ready?editor(path,status,date,record):'')+'</article>').join('')+'</section><script>document.querySelectorAll(\'[data-edit]\').forEach(b=>b.addEventListener(\'click\',()=>{const d=document.getElementById(b.dataset.edit);d.open=!d.open;if(d.open)d.scrollIntoView({block:\'nearest\'})}));document.querySelectorAll("[data-link]").forEach(b=>b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(b.dataset.link);b.setAttribute("aria-label","Link copied");b.title="Link copied"}catch{window.prompt("Copy client link",b.dataset.link)}}));</script>');}
+function dashboard(records=[],notice="",ready=false,invoices=[]){const clients=defaults.map(([name,status,path,date])=>{const record=records.find(x=>x.slug===path.slice(1));return [name,record?.status||status,path,record?record.wedding_date:date,record]});return page('<header>'+brand+'<form method="post" action="/clients"><input type="hidden" name="action" value="logout"><button class="secondary">Sign out</button></form></header><h1>Client Dashboard</h1><p>Manage bookings, payments and wedding film delivery.</p>'+(ready?'<form method="post" action="/clients" class="sync-form"><input type="hidden" name="action" value="sync-square"><button type="submit" class="secondary"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.5 8a7 7 0 0 1 12-2L20 9M4 15l2.5 3a7 7 0 0 0 12-2"/></svg> Sync Square</button></form>':'')+(notice?'<p role="status">'+attr(notice)+'</p>':'')+overview(clients)+'<section class="panel">'+clients.map(([name,status,path,date,record])=>'<article class="client"><div class="client-info"><h2>'+name+'</h2><span class="status">'+status+'</span></div>'+contactActions(path,record,ready)+financial(record)+(record?invoiceReview(record,[name,status,path,date],invoices):'')+timeline(status,date)+(ready?editor(path,status,date,record):'')+'</article>').join('')+'</section><script>document.querySelectorAll(\'[data-edit]\').forEach(b=>b.addEventListener(\'click\',()=>{const d=document.getElementById(b.dataset.edit);d.open=!d.open;if(d.open)d.scrollIntoView({block:\'nearest\'})}));document.querySelectorAll("[data-link]").forEach(b=>b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(b.dataset.link);b.setAttribute("aria-label","Link copied");b.title="Link copied"}catch{window.prompt("Copy client link",b.dataset.link)}}));</script>');}
 export default async function handler(req,res){
   res.setHeader('Cache-Control','private, no-store, max-age=0');
   res.setHeader('X-Robots-Tag','noindex, nofollow, noarchive');
@@ -180,7 +212,7 @@ export default async function handler(req,res){
   const form=typeof req.body==='string'?Object.fromEntries(new URLSearchParams(req.body)):req.body;
   if(form?.action==='sync-square'){
     if(!authenticated(req,key))return res.status(403).end();
-    try{const result=await syncSquare();return res.status(200).send(dashboard(await directoryRequest(),result,true));}catch{return res.status(503).send(dashboard(await directoryRequest().catch(()=>[]),'Square sync could not finish. No unverified payment details were imported. Please retry.',true));}
+    try{const result=await syncSquare();return res.status(200).send(dashboard(await directoryRequest(),result.message,true,result.invoices));}catch{return res.status(503).send(dashboard(await directoryRequest().catch(()=>[]),'Square sync could not finish. No unverified payment details were imported. Please retry.',true));}
   }
   if(form?.action==='edit'){
     if(!authenticated(req,key))return res.status(403).end();
