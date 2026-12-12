@@ -24,15 +24,17 @@ function localDay(){
   return Date.UTC(val('year'),val('month')-1,val('day'));
 }
 const formatDate=ms=>new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'}).format(new Date(ms));
-function timeline(status,date){
+function deliveryDays(record){return turnaround+(Number(record?.delivery_extension_days)||0);}
+function timeline(status,date,record){
+  const window=deliveryDays(record),extension=window-turnaround;
   const delivered=status==='Delivered';
-  if(!date)return '<section class="timeline '+(delivered?'delivered':'')+'"><div class="timeline-head"><span>60-day turnaround</span><strong class="count">'+(delivered?'Delivered':'Date needed')+'</strong></div><div class="dates"><div><small>Wedding date</small>Not recorded</div><div><small>Delivery deadline</small>Not calculated</div></div></section>';
-  const start=Date.parse(date+'T00:00:00Z'),due=start+turnaround*DAY;
-  const elapsed=Math.floor((localDay()-start)/DAY),remaining=turnaround-elapsed;
-  const percent=Math.round(Math.max(0,Math.min(100,elapsed/turnaround*100)));
+  if(!date)return '<section class="timeline '+(delivered?'delivered':'')+'"><div class="timeline-head"><span>'+window+'-day turnaround</span><strong class="count">'+(delivered?'Delivered':'Date needed')+'</strong></div><div class="dates"><div><small>Wedding date</small>Not recorded</div><div><small>Delivery deadline</small>Not calculated</div></div></section>';
+  const start=Date.parse(date+'T00:00:00Z'),due=start+window*DAY;
+  const elapsed=Math.floor((localDay()-start)/DAY),remaining=window-elapsed;
+  const percent=Math.round(Math.max(0,Math.min(100,elapsed/window*100)));
   const tone=delivered?'delivered':remaining<=7?'red':remaining<=14?'amber':'green';
   const label=delivered?'Delivered':elapsed<0?'Wedding upcoming':remaining<0?(-remaining)+' '+(-remaining===1?'day':'days')+' overdue':remaining===0?'Due today':remaining+' '+(remaining===1?'day':'days')+' remaining';
-  return '<section class="timeline '+tone+'"><div class="timeline-head"><span>60-day turnaround</span><strong class="count">'+label+'</strong></div><div class="dates"><div><small>Wedding date</small>'+formatDate(start)+'</div><div><small>Delivery deadline</small>'+formatDate(due)+'</div></div>'+(delivered?'':'<div class="track" role="progressbar" aria-label="Delivery window elapsed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'"><div class="fill" style="width:'+percent+'%"></div></div><div class="timeline-foot"><span>'+Math.max(0,elapsed)+' of '+turnaround+' days elapsed</span><span>'+percent+'%</span></div>')+'</section>';
+  return '<section class="timeline '+tone+'"><div class="timeline-head"><span>'+window+'-day turnaround</span><strong class="count">'+label+'</strong></div><div class="dates"><div><small>Wedding date</small>'+formatDate(start)+'</div><div><small>Delivery deadline</small>'+formatDate(due)+(extension?' <small>Original: '+formatDate(start+turnaround*DAY)+' · +'+extension+' days</small>':'')+'</div></div>'+(delivered?'':'<div class="track" role="progressbar" aria-label="Delivery window elapsed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'"><div class="fill" style="width:'+percent+'%"></div></div><div class="timeline-foot"><span>'+Math.max(0,elapsed)+' of '+window+' days elapsed</span><span>'+percent+'%</span></div>')+'</section>';
 }
 const icons={view:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',copy:'<path d="M12 15V3m-4 4 4-4 4 4M7 10H5v11h14V10h-2"/>',email:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/>',phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2A18 18 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.6 3a2 2 0 0 1-.6 2l-1.3 1.2a14 14 0 0 0 6.3 6.3l1.2-1.3a2 2 0 0 1 2-.6l3 .6a2 2 0 0 1 1.7 2Z"/>',text:'<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H3l2.4-4.1A8.5 8.5 0 1 1 21 11.5Z"/>'};
 const svg=name=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';
@@ -55,7 +57,7 @@ async function directoryRequest(method='GET',slug='',data){
   if(!secret)throw Error('Database connection not configured');
   const headers={apikey:secret,'Content-Type':'application/json',Prefer:'return=minimal'};
   if(secret.startsWith('eyJ'))headers.Authorization='Bearer '+secret;
-  const url='https://jjzjqjvdnaeuftptvmyw.supabase.co/rest/v1/twg_client_directory'+(slug?'?slug=eq.'+encodeURIComponent(slug):'?select=slug,email,phone,wedding_date,status,package_name,venue,addons,contract_cents,paid_cents,payment_due_date,invoice_url,square_booking_payment_id,square_synced_at,square_receipt_url,square_invoice_id,square_extra_invoice_ids,recorded_tip_cents,booking_id,couple_name,page_token,production_notes,contact_email,planning_token,vision_story,vision_style,vision_moments,vision_people,vision_details,vision_extra,final_details');
+  const url='https://jjzjqjvdnaeuftptvmyw.supabase.co/rest/v1/twg_client_directory'+(slug?'?slug=eq.'+encodeURIComponent(slug):'?select=slug,email,phone,wedding_date,status,package_name,venue,addons,contract_cents,paid_cents,payment_due_date,invoice_url,square_booking_payment_id,square_synced_at,square_receipt_url,square_invoice_id,square_extra_invoice_ids,recorded_tip_cents,booking_id,couple_name,page_token,production_notes,contact_email,planning_token,vision_story,vision_style,vision_moments,vision_people,vision_details,vision_extra,final_details,delivery_extension_days');
   const response=await fetch(url,{method,headers,body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(5000)});
   if(!response.ok)throw Error('Database request failed');
   return method==='GET'?await response.json():null;
@@ -202,7 +204,7 @@ function financial(record){
 }
 function overview(clients){
  const active=clients.filter(c=>c[1]==='In Progress').length, delivered=clients.filter(c=>c[1]==='Delivered').length, upcoming=clients.filter(c=>c[1]==='Upcoming').length;
- const overdue=clients.filter(c=>c[1]==='In Progress'&&c[3]&&localDay()>Date.parse(c[3]+'T00:00:00Z')+60*DAY).length;
+ const overdue=clients.filter(c=>c[1]==='In Progress'&&c[3]&&localDay()>Date.parse(c[3]+'T00:00:00Z')+deliveryDays(c[4])*DAY).length;
  const known=clients.filter(c=>balance(c[4])!=null), paid=clients.filter(c=>c[4]?.paid_cents!=null);
  return '<section class="overview">'+[['Upcoming weddings',upcoming],['Active edits',active],['Delivered',delivered],['Overdue edits',overdue],['Recorded payments',paid.length?money(paid.reduce((a,c)=>a+Number(c[4].paid_cents),0)):'Not recorded'],['Recorded balances',known.length?money(known.reduce((a,c)=>a+balance(c[4]),0)):'Not recorded']].map(([label,value])=>'<div><small>'+label+'</small><strong>'+value+'</strong></div>').join('')+'</section><p class="summary-note">Financial totals include recorded amounts only; '+known.length+' of '+clients.length+' clients have complete payment totals.</p>';
 }
@@ -233,12 +235,12 @@ function compactSummary(status,date,record){
  const financialSub=paid!=null?money(paid)+' paid'+(total!=null?' of '+money(total):''):'Payment details not recorded';
  let deliveryLabel='Date needed',deliveryTone='',deliverySub='60-day delivery window',elapsedPct=null;
  if(date&&squareDate(date)){
-  const start=Date.parse(date+'T00:00:00Z'),deadline=start+60*DAY,remaining=Math.round((deadline-localDay())/DAY),elapsed=Math.round((localDay()-start)/DAY);
-  deliverySub='Due '+formatDate(deadline);
+  const start=Date.parse(date+'T00:00:00Z'),deadline=start+deliveryDays(r)*DAY,remaining=Math.round((deadline-localDay())/DAY),elapsed=Math.round((localDay()-start)/DAY);
+  deliverySub='Due '+formatDate(deadline)+(r.delivery_extension_days?' · +'+r.delivery_extension_days+' days approved':'');
   if(status!=='Delivered'){
    deliveryLabel=elapsed<0?'Wedding upcoming':remaining<0?(-remaining)+' '+(-remaining===1?'day':'days')+' overdue':remaining===0?'Due today':remaining+' '+(remaining===1?'day':'days')+' left';
    deliveryTone=remaining<=7?'late':remaining<=14?'warn':'good';
-   if(elapsed>=0)elapsedPct=Math.max(0,Math.min(100,Math.round(elapsed/60*100)));
+   if(elapsed>=0)elapsedPct=Math.max(0,Math.min(100,Math.round(elapsed/deliveryDays(r)*100)));
   }
  }
  if(status==='Delivered'){deliveryLabel='Delivered';deliveryTone='good';deliverySub=date?'Film delivery complete':'Wedding date not recorded';}
@@ -274,7 +276,7 @@ function productionNotes(record){
 }
 function clientCard(name,status,path,date,record,ready,invoices){
  const r=record||{},meta=[r.package_name||'Collection not recorded',r.venue].filter(Boolean).map(attr).join(' · ');
- return '<article class="client"><div class="client-heading">'+weddingDateTile(date)+'<div class="client-info"><h2>'+name+'</h2><span class="status">'+attr(status)+'</span><p class="client-meta">'+meta+'</p>'+weddingCountdown(status,date)+'</div></div>'+contactActions(path,record,ready)+compactSummary(status,date,record)+'<details class="more-details"><summary>Booking, payments &amp; invoices</summary><div class="detail-stack">'+(r.booking_id?'<p class="summary-note">Booking ID: '+attr(r.booking_id)+'</p>':'')+financial(record)+timeline(status,date)+(record?invoiceReview(record,[name,status,path,date],invoices)+invoicePicker(record,[name,status,path,date],invoices):'')+'</div></details>'+(ready?filmVision(record)+productionNotes(record)+editor(path,status,date,record):'')+'</article>';
+ return '<article class="client"><div class="client-heading">'+weddingDateTile(date)+'<div class="client-info"><h2>'+name+'</h2><span class="status">'+attr(status)+'</span><p class="client-meta">'+meta+'</p>'+weddingCountdown(status,date)+'</div></div>'+contactActions(path,record,ready)+compactSummary(status,date,record)+'<details class="more-details"><summary>Booking, payments &amp; invoices</summary><div class="detail-stack">'+(r.booking_id?'<p class="summary-note">Booking ID: '+attr(r.booking_id)+'</p>':'')+financial(record)+timeline(status,date,record)+(record?invoiceReview(record,[name,status,path,date],invoices)+invoicePicker(record,[name,status,path,date],invoices):'')+'</div></details>'+(ready?filmVision(record)+productionNotes(record)+editor(path,status,date,record):'')+'</article>';
 }
 
 const inquiryStatuses=['New','Contacted','Consultation','Proposal sent','Closed'];
