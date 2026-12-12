@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/wedding/:token",
+      "destination": "/api/wedding?token=:token"
+    },
+    {
       "source": "/carleigh-chance",
       "destination": "/api/carleigh-chance"
     },
