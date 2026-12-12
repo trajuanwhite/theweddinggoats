@@ -272,7 +272,7 @@ function filmVision(record){
  if(!record?.page_token||!record.planning_token||record.status==='Delivered')return '';
  const fields=[['vision_story','Your love story'],['vision_style','Creative vision'],['vision_moments','Meaningful moments'],['vision_people','Family & loved ones'],['vision_details','Wedding day details'],['vision_extra','Anything else']];
  const count=fields.filter(([k])=>String(record[k]||'').trim()).length;
- const url=origin+'/planning/'+encodeURIComponent(record.planning_token);
+ const url=origin+'/planning/'+encodeURIComponent(record.slug)+'/'+encodeURIComponent(record.planning_token);
  const answers=fields.filter(([k])=>String(record[k]||'').trim()).map(([k,label])=>'<div><strong>'+label+'</strong><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+attr(record[k])+'</p></div>').join('');
  return '<details class="more-details"><summary>Film Vision · '+count+' of 6 completed</summary><div class="detail-stack"><div class="track"><div class="fill" style="width:'+Math.round(count/6*100)+'%"></div></div><p class="summary-note">Private couple responses. Share this planning link only with the couple.</p><div class="actions"><a class="action secondary" target="_blank" rel="noopener noreferrer" href="'+attr(url)+'">Open planning page</a><button class="secondary" type="button" data-link="'+attr(url)+'">Copy private link</button></div>'+ (answers||'<p>No responses yet.</p>')+(record.final_details?'<div><strong>Final wedding details</strong><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+attr(record.final_details)+'</p></div>':'')+'</div></details>';
 }
