@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { registerBooking } from './_booking-directory.js';
 
 const TAX_RATE = 0.0825;
 const CONTRACT_VERSION = 'TWG-2026-09-03-v1';
@@ -227,6 +228,8 @@ export default async function handler(req, res) {
     const confirmationToken = Buffer.from(JSON.stringify(confirmationData), 'utf8').toString('base64url');
     const confirmationUrl = `/confirmation.html#${confirmationToken}`;
 
+    let clientBooking = null;
+    try { clientBooking = await registerBooking({paymentId:data.payment.id,name,partnerName,email,phone:body.phone||body.phoneNumber,weddingDate,venue,selected,amountDue,receipt:data.payment.receipt_url}); } catch (bookingError) { console.error('Client registration failed for completed payment',data.payment.id); }
     let archiveEmailSent = false;
     try {
       archiveEmailSent = await emailSignedAgreement({ name, partnerName, email, weddingDate, venue, selected, signature, signedAt, paymentId: paymentIds.join(', '), squareReceiptUrl: data.payment.receipt_url || null, amountDue, tax, receipts });
@@ -235,7 +238,7 @@ export default async function handler(req, res) {
       console.error('Signed agreement archive error', archiveError?.message || archiveError);
     }
 
-    return res.status(200).json({ ok: true, paymentId: data.payment.id, status: data.payment.status, receiptUrl: confirmationUrl, squareReceiptUrl: data.payment.receipt_url || null, confirmationUrl, packageName: selected.name, retainer: selected.retainer, tax, amount: amountDue, contractVersion: CONTRACT_VERSION, signedBy: signature, acceptedAt: signedAt, archiveEmailSent });
+    return res.status(200).json({ ok: true, paymentId: data.payment.id, status: data.payment.status, receiptUrl: confirmationUrl, squareReceiptUrl: data.payment.receipt_url || null, confirmationUrl, packageName: selected.name, retainer: selected.retainer, tax, amount: amountDue, contractVersion: CONTRACT_VERSION, signedBy: signature, acceptedAt: signedAt, archiveEmailSent, bookingId:clientBooking?.booking_id||null, weddingPage:clientBooking?.page_token?'https://www.theweddinggoats.com/wedding/'+clientBooking.page_token:null });
   } catch (error) {
     console.error('Square payment error', error);
     return res.status(500).json({ ok: false, error: 'Payment processing is temporarily unavailable.' });
