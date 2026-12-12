@@ -55,7 +55,7 @@ async function directoryRequest(method='GET',slug='',data){
   if(!secret)throw Error('Database connection not configured');
   const headers={apikey:secret,'Content-Type':'application/json',Prefer:'return=minimal'};
   if(secret.startsWith('eyJ'))headers.Authorization='Bearer '+secret;
-  const url='https://jjzjqjvdnaeuftptvmyw.supabase.co/rest/v1/twg_client_directory'+(slug?'?slug=eq.'+encodeURIComponent(slug):'?select=slug,email,phone,wedding_date,status,package_name,venue,addons,contract_cents,paid_cents,payment_due_date,invoice_url,square_booking_payment_id,square_synced_at,square_receipt_url,square_invoice_id,square_extra_invoice_ids,recorded_tip_cents,booking_id,couple_name,page_token');
+  const url='https://jjzjqjvdnaeuftptvmyw.supabase.co/rest/v1/twg_client_directory'+(slug?'?slug=eq.'+encodeURIComponent(slug):'?select=slug,email,phone,wedding_date,status,package_name,venue,addons,contract_cents,paid_cents,payment_due_date,invoice_url,square_booking_payment_id,square_synced_at,square_receipt_url,square_invoice_id,square_extra_invoice_ids,recorded_tip_cents,booking_id,couple_name,page_token,production_notes');
   const response=await fetch(url,{method,headers,body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(5000)});
   if(!response.ok)throw Error('Database request failed');
   return method==='GET'?await response.json():null;
@@ -259,9 +259,14 @@ function clientGroups(clients,ready,invoices){
  const groups=[['Upcoming weddings',clients.filter(c=>c[1]==='Upcoming').sort((a,b)=>(a[3]||'9999').localeCompare(b[3]||'9999'))],['In production',clients.filter(c=>c[1]==='In Progress')],['Delivered',clients.filter(c=>c[1]==='Delivered')]];
  return groups.filter(g=>g[1].length).map(([label,items])=>'<section class="client-group"><h3>'+label+'</h3><div class="panel client-list" style="margin-top:0">'+items.map(([name,status,path,date,record])=>clientCard(name,status,path,date,record,ready,invoices)).join('')+'</div></section>').join('');
 }
+function productionNotes(record){
+ if(!record)return '';
+ const notes=record.production_notes||'';
+ return '<details class="more-details"><summary>Production notes'+(notes?' · Saved':'')+'</summary><div class="detail-stack">'+(notes?'<div style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;padding:12px;background:#f7f5f1;border-radius:12px">'+attr(notes)+'</div>':'<p>No production notes yet.</p>')+'<details class="editor"><summary>'+(notes?'Edit notes':'Add notes')+'</summary><form method="post" action="/clients"><input type="hidden" name="action" value="production-notes"><input type="hidden" name="slug" value="'+attr(record.slug)+'"><label>Private production notes<textarea name="notes" rows="14" maxlength="20000" style="width:100%;padding:12px;border:1px solid #bbb;border-radius:8px;font:inherit;resize:vertical">'+attr(notes)+'</textarea></label><button>Save notes</button></form></details></div></details>';
+}
 function clientCard(name,status,path,date,record,ready,invoices){
  const r=record||{},meta=[r.package_name||'Collection not recorded',r.venue].filter(Boolean).map(attr).join(' · ');
- return '<article class="client"><div class="client-heading">'+weddingDateTile(date)+'<div class="client-info"><h2>'+name+'</h2><span class="status">'+attr(status)+'</span><p class="client-meta">'+meta+'</p>'+weddingCountdown(status,date)+'</div></div>'+contactActions(path,record,ready)+compactSummary(status,date,record)+'<details class="more-details"><summary>Booking, payments &amp; invoices</summary><div class="detail-stack">'+(r.booking_id?'<p class="summary-note">Booking ID: '+attr(r.booking_id)+'</p>':'')+financial(record)+timeline(status,date)+(record?invoiceReview(record,[name,status,path,date],invoices)+invoicePicker(record,[name,status,path,date],invoices):'')+'</div></details>'+(ready?editor(path,status,date,record):'')+'</article>';
+ return '<article class="client"><div class="client-heading">'+weddingDateTile(date)+'<div class="client-info"><h2>'+name+'</h2><span class="status">'+attr(status)+'</span><p class="client-meta">'+meta+'</p>'+weddingCountdown(status,date)+'</div></div>'+contactActions(path,record,ready)+compactSummary(status,date,record)+'<details class="more-details"><summary>Booking, payments &amp; invoices</summary><div class="detail-stack">'+(r.booking_id?'<p class="summary-note">Booking ID: '+attr(r.booking_id)+'</p>':'')+financial(record)+timeline(status,date)+(record?invoiceReview(record,[name,status,path,date],invoices)+invoicePicker(record,[name,status,path,date],invoices):'')+'</div></details>'+(ready?productionNotes(record)+editor(path,status,date,record):'')+'</article>';
 }
 
 const inquiryStatuses=['New','Contacted','Consultation','Proposal sent','Closed'];
@@ -305,7 +310,12 @@ export default async function handler(req,res){
   if(req.headers.origin!==origin)return res.status(403).end();
   const params=typeof req.body==='string'?new URLSearchParams(req.body):null;
   const form=params?{...Object.fromEntries(params),extra_ids:params.getAll('extra_ids')}:req.body;
-  if(form?.action==='inquiry-status'){
+  if(form?.action==='production-notes'){
+ if(!authenticated(req,key))return res.status(403).end();
+ if(typeof form.slug!=='string'||!/^[a-z0-9][a-z0-9-]{1,100}$/.test(form.slug)||typeof form.notes!=='string'||form.notes.length>20000)return res.status(400).end();
+ try{const records=await directoryRequest();if(!records.some(r=>r.slug===form.slug))return res.status(404).end();await directoryRequest('PATCH',form.slug,{production_notes:form.notes.trim(),updated_at:new Date().toISOString()});return res.redirect(303,'/clients?saved=1');}catch{return res.status(503).send(page('<p>Notes could not be saved. <a href="/clients">Return to dashboard</a></p>'));}
+ }
+ if(form?.action==='inquiry-status'){
  if(!authenticated(req,key))return res.status(403).end();
  if(typeof form.id!=='string'||!/^[a-f0-9-]{36}$/.test(form.id)||!inquiryStatuses.includes(form.status))return res.status(400).end();
  try{await inquiryDb('?id=eq.'+encodeURIComponent(form.id),'PATCH',{status:form.status});return res.redirect(303,'/clients?saved=1');}catch{return res.status(503).send(page('<p>Inquiry status could not be saved. <a href="/clients">Return to dashboard</a></p>'));}
