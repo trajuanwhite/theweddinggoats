@@ -263,7 +263,27 @@ function clientCard(name,status,path,date,record,ready,invoices){
  const r=record||{},meta=[r.package_name||'Collection not recorded',r.venue].filter(Boolean).map(attr).join(' · ');
  return '<article class="client"><div class="client-heading">'+weddingDateTile(date)+'<div class="client-info"><h2>'+name+'</h2><span class="status">'+attr(status)+'</span><p class="client-meta">'+meta+'</p>'+weddingCountdown(status,date)+'</div></div>'+contactActions(path,record,ready)+compactSummary(status,date,record)+'<details class="more-details"><summary>Booking, payments &amp; invoices</summary><div class="detail-stack">'+(r.booking_id?'<p class="summary-note">Booking ID: '+attr(r.booking_id)+'</p>':'')+financial(record)+timeline(status,date)+(record?invoiceReview(record,[name,status,path,date],invoices)+invoicePicker(record,[name,status,path,date],invoices):'')+'</div></details>'+(ready?editor(path,status,date,record):'')+'</article>';
 }
-function dashboard(records=[],notice="",ready=false,invoices=[]){const clients=defaults.map(([name,status,path,date])=>{const record=records.find(x=>x.slug===path.slice(1));return [name,record?.status||status,path,record?record.wedding_date:date,record]}).concat(records.filter(r=>!defaults.some(x=>x[2]==='/'+r.slug)).map(r=>[attr(r.couple_name||'Wedding booking'),r.status,'/'+r.slug,r.wedding_date,r]));return page('<header>'+brand+'<form method="post" action="/clients"><input type="hidden" name="action" value="logout"><button class="secondary">Sign out</button></form></header><h1>Client Dashboard</h1><p>Manage bookings, payments and wedding film delivery.</p>'+(notice?'<p class="sync-notice" role="status">'+attr(notice)+'</p>':'')+overview(clients) +clientGroups(clients,ready,invoices)+'<script>document.querySelectorAll(\'[data-edit]\').forEach(b=>b.addEventListener(\'click\',()=>{const d=document.getElementById(b.dataset.edit);d.open=!d.open;if(d.open)d.scrollIntoView({block:\'nearest\'})}));document.querySelectorAll("[data-link]").forEach(b=>b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(b.dataset.link);b.setAttribute("aria-label","Link copied");b.title="Link copied"}catch{window.prompt("Copy client link",b.dataset.link)}}));</script>');}
+
+const inquiryStatuses=['New','Contacted','Consultation','Proposal sent','Closed'];
+async function inquiryDb(query='',method='GET',data){
+ const key=dbKey();if(!key)throw Error('Inquiry database unavailable');
+ const headers={apikey:key,'Content-Type':'application/json',Prefer:'return=minimal'};if(key.startsWith('eyJ'))headers.Authorization='Bearer '+key;
+ const result=await fetch('https://jjzjqjvdnaeuftptvmyw.supabase.co/rest/v1/twg_inquiries'+query,{method,headers,body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(5000)});
+ if(!result.ok)throw Error('Inquiry database unavailable');return method==='GET'?result.json():null;
+}
+function inquirySection(rows,records){
+ if(rows===null)return '<section class="client-group"><h3>Wedding inquiries</h3><p>Inquiries are temporarily unavailable.</p></section>';
+ const booked=i=>records.some(r=>r.square_booking_payment_id&&r.wedding_date===i.wedding_date&&r.email&&r.email.toLowerCase()===i.email.toLowerCase());
+ const open=rows.filter(i=>i.status!=='Closed'&&!booked(i));
+ const closed=rows.filter(i=>i.status==='Closed'||booked(i));
+ const render=i=>{
+ const number=String(i.phone||'').replace(/[^\d+]/g,'');
+ const details=[['Email',i.email],['Phone',i.phone],['Venue',i.venue],['Interested in',i.package_name],['Planner',i.planner],['Referral',i.referral],['Wedding vision',i.vision]];
+ return '<article class="client"><div class="client-heading">'+weddingDateTile(i.wedding_date)+'<div class="client-info"><h2>'+attr(i.couple_name)+'</h2><span class="status">'+attr(booked(i)?'Booked':i.status)+(i.risk_score>=25?' · Review for spam':'')+'</span><p class="client-meta">'+[i.package_name,i.venue].filter(Boolean).map(attr).join(' · ')+'</p></div></div><div class="actions quick-actions">'+(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(i.email)?'<a class="quick" aria-label="Email" title="Email" href="'+attr('mailto:'+i.email)+'">'+svg('email')+'</a>':'')+(/^\+?\d{10,15}$/.test(number)?'<a class="quick" aria-label="Call" title="Call" href="tel:'+number+'">'+svg('phone')+'</a><a class="quick" aria-label="Text" title="Text" href="sms:'+number+'">'+svg('text')+'</a>':'')+'</div><details class="more-details"><summary>Inquiry details</summary><div class="detail-stack">'+details.filter(x=>x[1]).map(([k,v])=>'<div><small>'+k+'</small><p style="white-space:pre-wrap;overflow-wrap:anywhere;margin:3px 0">'+attr(v)+'</p></div>').join('')+(booked(i)?'':'<form method="post" action="/clients"><input type="hidden" name="action" value="inquiry-status"><input type="hidden" name="id" value="'+attr(i.id)+'"><label>Inquiry status<select name="status">'+inquiryStatuses.map(v=>'<option'+(v===i.status?' selected':'')+'>'+v+'</option>').join('')+'</select></label><button>Save status</button></form>')+'</div></details></article>';
+ };
+ return '<section class="client-group"><h3>Wedding inquiries · '+open.length+'</h3><p class="summary-note" style="margin:0">Prospective clients — not included in confirmed bookings or revenue.</p><div class="panel client-list" style="margin-top:0">'+(open.length?open.map(render).join(''):'<p>No open inquiries yet.</p>')+'</div>'+(closed.length?'<details class="more-details"><summary>Closed and booked inquiries ('+closed.length+')</summary><div class="panel client-list">'+closed.map(render).join('')+'</div></details>':'')+'</section>';
+}
+function dashboard(records=[],notice="",ready=false,invoices=[],inquiries=[]){const clients=defaults.map(([name,status,path,date])=>{const record=records.find(x=>x.slug===path.slice(1));return [name,record?.status||status,path,record?record.wedding_date:date,record]}).concat(records.filter(r=>!defaults.some(x=>x[2]==='/'+r.slug)).map(r=>[attr(r.couple_name||'Wedding booking'),r.status,'/'+r.slug,r.wedding_date,r]));return page('<header>'+brand+'<form method="post" action="/clients"><input type="hidden" name="action" value="logout"><button class="secondary">Sign out</button></form></header><h1>Client Dashboard</h1><p>Manage bookings, payments and wedding film delivery.</p>'+(notice?'<p class="sync-notice" role="status">'+attr(notice)+'</p>':'')+overview(clients) +clientGroups(clients,ready,invoices)+(ready?inquirySection(inquiries,records):'')+'<script>document.querySelectorAll(\'[data-edit]\').forEach(b=>b.addEventListener(\'click\',()=>{const d=document.getElementById(b.dataset.edit);d.open=!d.open;if(d.open)d.scrollIntoView({block:\'nearest\'})}));document.querySelectorAll("[data-link]").forEach(b=>b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(b.dataset.link);b.setAttribute("aria-label","Link copied");b.title="Link copied"}catch{window.prompt("Copy client link",b.dataset.link)}}));</script>');}
 export default async function handler(req,res){
   res.setHeader('Cache-Control','private, no-store, max-age=0');
   res.setHeader('X-Robots-Tag','noindex, nofollow, noarchive');
@@ -279,13 +299,18 @@ export default async function handler(req,res){
   if(req.method==='GET'||req.method==='HEAD'){
     if(req.headers.host==='theweddinggoats.vercel.app')return res.redirect(302,origin+'/clients');
     if(!authenticated(req,key))return res.status(200).send(login());
-    try{return res.status(200).send(dashboard(await directoryRequest(),req.query?.saved==='1'?'Changes saved.':'',true));}catch{return res.status(200).send(dashboard([],'Client editing is unavailable until secure database access is configured.',false));}
+    try{return res.status(200).send(dashboard(await directoryRequest(),req.query?.saved==='1'?'Changes saved.':'',true,[],await inquiryDb('?select=id,couple_name,email,phone,wedding_date,venue,package_name,vision,planner,referral,risk_score,status,created_at&order=created_at.desc&limit=500').catch(()=>null)));}catch{return res.status(200).send(dashboard([],'Client editing is unavailable until secure database access is configured.',false));}
   }
   if(req.method!=='POST'){res.setHeader('Allow','GET, HEAD, POST');return res.status(405).end();}
   if(req.headers.origin!==origin)return res.status(403).end();
   const params=typeof req.body==='string'?new URLSearchParams(req.body):null;
   const form=params?{...Object.fromEntries(params),extra_ids:params.getAll('extra_ids')}:req.body;
-  if(form?.action==='link-invoice'){
+  if(form?.action==='inquiry-status'){
+ if(!authenticated(req,key))return res.status(403).end();
+ if(typeof form.id!=='string'||!/^[a-f0-9-]{36}$/.test(form.id)||!inquiryStatuses.includes(form.status))return res.status(400).end();
+ try{await inquiryDb('?id=eq.'+encodeURIComponent(form.id),'PATCH',{status:form.status});return res.redirect(303,'/clients?saved=1');}catch{return res.status(503).send(page('<p>Inquiry status could not be saved. <a href="/clients">Return to dashboard</a></p>'));}
+ }
+ if(form?.action==='link-invoice'){
  if(!authenticated(req,key))return res.status(403).end();
  if(form.confirm!=='yes'||typeof form.invoice_id!=='string'||typeof form.slug!=='string')return res.status(400).end();
  try{const records=await directoryRequest(),record=records.find(x=>x.slug===form.slug),invoices=await squareInvoices(),i=invoices.find(x=>x.id===form.invoice_id);
