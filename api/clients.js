@@ -22,14 +22,17 @@ export default async function handler(req,res){
   res.setHeader('X-Robots-Tag','noindex, nofollow, noarchive');
   res.setHeader('X-Frame-Options','DENY');
   res.setHeader('X-Content-Type-Options','nosniff');
-  res.setHeader('Referrer-Policy','no-referrer');
+  res.setHeader('Referrer-Policy','same-origin');
   res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
   res.setHeader('Content-Type','text/html; charset=utf-8');
   const password=process.env.CLIENT_PORTAL_PASSWORD;
   const secret=process.env.CLIENT_PORTAL_SESSION_SECRET || process.env.SQUARE_ACCESS_TOKEN;
   if(!password || !secret) return res.status(503).send(page('<header>'+brand+'</header><h1>Clients</h1><p>Portal setup is incomplete.</p>'));
   const key=createHmac('sha256',secret).update('clients:'+password).digest();
-  if(req.method==='GET'||req.method==='HEAD')return res.status(200).send(authenticated(req,key)?dashboard():login());
+  if(req.method==='GET'||req.method==='HEAD'){
+    if(req.headers.host==='theweddinggoats.vercel.app')return res.redirect(302,origin+'/clients');
+    return res.status(200).send(authenticated(req,key)?dashboard():login());
+  }
   if(req.method!=='POST'){res.setHeader('Allow','GET, HEAD, POST');return res.status(405).end();}
   if(req.headers.origin!==origin)return res.status(403).end();
   const form=typeof req.body==='string'?Object.fromEntries(new URLSearchParams(req.body)):req.body;
