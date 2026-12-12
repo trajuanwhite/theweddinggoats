@@ -40,12 +40,12 @@ const attr=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</
 function contactActions(path,record,ready){
   const pagePath=record?.page_token?'/wedding/'+encodeURIComponent(record.page_token):path;
   const id=path.slice(1).replaceAll('-','_').toUpperCase();
-  const email=record?.email ?? (process.env['CLIENT_'+id+'_EMAIL']||'');
+  const email=record?.contact_email || record?.email || (process.env['CLIENT_'+id+'_EMAIL']||'');
   const phone=record?.phone ?? (process.env['CLIENT_'+id+'_PHONE']||'');
   const validEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   const number=phone.replace(/[^+\d]/g,'');
   const validPhone=/^\+?\d{10,15}$/.test(number);
-  const link=(kind,label,href)=>href?'<a class="quick" title="'+label+'" aria-label="'+label+'" href="'+attr(href)+'">'+svg(kind)+'</a>':'<button class="quick" disabled title="'+label+' not recorded" aria-label="'+label+' not recorded">'+svg(kind)+'</button>';
+  const link=(kind,label,href)=>href?'<a class="quick" title="'+attr(label+' · '+(kind==='email'?email:phone))+'" aria-label="'+attr(label+' '+(kind==='email'?email:phone))+'" href="'+attr(href)+'">'+svg(kind)+'</a>':'<button class="quick" disabled title="'+label+' not recorded" aria-label="'+label+' not recorded">'+svg(kind)+'</button>';
   return '<div class="actions quick-actions"><a class="quick" title="View page" aria-label="View page" href="'+pagePath+'" target="_blank" rel="noopener noreferrer">'+svg('view')+'</a><button class="quick" type="button" title="Copy link" aria-label="Copy link" data-link="'+origin+pagePath+'">'+svg('copy')+'</button>'+link('email','Email',validEmail?'mailto:'+email:'')+link('phone','Call',validPhone?'tel:'+number:'')+link('text','Text',validPhone?'sms:'+number:'')+(ready?'<button class="quick" type="button" title="Edit client" aria-label="Edit client" data-edit="edit-'+path.slice(1)+'"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m15 4 5 5M4 20l5-1L21 7l-5-5L4 14Z"/></svg></button>':'')+'</div>';
 }
 const defaults=[['Amberlee &amp; Austin','Delivered','/austin-amberlee',null],['Ashwin &amp; Brianna','In Progress','/ashwin-brianna','2026-10-10'],['Carleigh &amp; Chance','In Progress','/carleigh-chance','2026-10-24']];
@@ -55,7 +55,7 @@ async function directoryRequest(method='GET',slug='',data){
   if(!secret)throw Error('Database connection not configured');
   const headers={apikey:secret,'Content-Type':'application/json',Prefer:'return=minimal'};
   if(secret.startsWith('eyJ'))headers.Authorization='Bearer '+secret;
-  const url='https://jjzjqjvdnaeuftptvmyw.supabase.co/rest/v1/twg_client_directory'+(slug?'?slug=eq.'+encodeURIComponent(slug):'?select=slug,email,phone,wedding_date,status,package_name,venue,addons,contract_cents,paid_cents,payment_due_date,invoice_url,square_booking_payment_id,square_synced_at,square_receipt_url,square_invoice_id,square_extra_invoice_ids,recorded_tip_cents,booking_id,couple_name,page_token,production_notes');
+  const url='https://jjzjqjvdnaeuftptvmyw.supabase.co/rest/v1/twg_client_directory'+(slug?'?slug=eq.'+encodeURIComponent(slug):'?select=slug,email,phone,wedding_date,status,package_name,venue,addons,contract_cents,paid_cents,payment_due_date,invoice_url,square_booking_payment_id,square_synced_at,square_receipt_url,square_invoice_id,square_extra_invoice_ids,recorded_tip_cents,booking_id,couple_name,page_token,production_notes,contact_email');
   const response=await fetch(url,{method,headers,body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(5000)});
   if(!response.ok)throw Error('Database request failed');
   return method==='GET'?await response.json():null;
@@ -222,7 +222,7 @@ function bookingData(form){
 }
 function editor(path,status,date,record){
   const id=path.slice(1),email=record?.email||'',phone=record?.phone||'';
-  return '<details class="editor" id="edit-'+id+'"><summary> Edit client details</summary><form method="post" action="/clients"><input type="hidden" name="action" value="edit"><input type="hidden" name="slug" value="'+id+'"><label>Email<input name="email" type="email" maxlength="254" value="'+attr(email)+'"></label><label>Phone<input name="phone" type="tel" maxlength="32" value="'+attr(phone)+'"></label><label>Wedding date<input name="date" type="date" value="'+attr(date||'')+'"></label><label>Delivery status<select name="status">'+['Upcoming','In Progress','Delivered'].map(x=>'<option'+(x===status?' selected':'')+'>'+x+'</option>').join('')+'</select></label>'+bookingFields(record)+'<button>Save changes</button></form></details>';
+  return '<details class="editor" id="edit-'+id+'"><summary> Edit client details</summary><form method="post" action="/clients"><input type="hidden" name="action" value="edit"><input type="hidden" name="slug" value="'+id+'"><label>Booking email<input name="email" type="email" maxlength="254" value="'+attr(email)+'"></label><label>Preferred contact email (optional)<input name="contact_email" type="email" maxlength="254" value="'+attr(record?.contact_email||'')+'"></label><label>Phone<input name="phone" type="tel" maxlength="32" value="'+attr(phone)+'"></label><label>Wedding date<input name="date" type="date" value="'+attr(date||'')+'"></label><label>Delivery status<select name="status">'+['Upcoming','In Progress','Delivered'].map(x=>'<option'+(x===status?' selected':'')+'>'+x+'</option>').join('')+'</select></label>'+bookingFields(record)+'<button>Save changes</button></form></details>';
 }
 
 function compactSummary(status,date,record){
@@ -335,10 +335,11 @@ export default async function handler(req,res){
   }
   if(form?.action==='edit'){
     if(!authenticated(req,key))return res.status(403).end();
-    const {slug,email,phone,date,status}=form;
+    const {slug,email,phone,date,status}=form;const contact_email=form.contact_email??'';
+    if(typeof contact_email!=='string'||contact_email.length>254||(contact_email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact_email)))return res.status(400).send(page('<p>Invalid contact email. <a href="/clients">Return to dashboard</a></p>'));
     if(typeof slug!=='string'||!/^[a-z0-9][a-z0-9-]{1,100}$/.test(slug)||typeof email!=='string'||email.length>254||(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))||typeof phone!=='string'||phone.length>32||(phone&&!/^\+?[\d ().-]{10,32}$/.test(phone))||typeof date!=='string'||(date&&(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date))||!['Upcoming','In Progress','Delivered'].includes(status))return res.status(400).send(page('<p>Invalid client details. <a href="/clients">Return to dashboard</a></p>'));
     let booking;try{booking=bookingData(form)}catch{return res.status(400).send(page('<p>Invalid booking details. <a href="/clients">Return to dashboard</a></p>'));}
-    try{await directoryRequest('PATCH',slug,{...booking,email:email.trim(),phone:phone.trim(),wedding_date:date||null,status,updated_at:new Date().toISOString()});return res.redirect(303,'/clients?saved=1');}catch{return res.status(503).send(page('<p>Changes were not saved. Database unavailable. <a href="/clients">Return to dashboard</a></p>'));}
+    try{await directoryRequest('PATCH',slug,{...booking,email:email.trim(),contact_email:contact_email.trim()||null,phone:phone.trim(),wedding_date:date||null,status,updated_at:new Date().toISOString()});return res.redirect(303,'/clients?saved=1');}catch{return res.status(503).send(page('<p>Changes were not saved. Database unavailable. <a href="/clients">Return to dashboard</a></p>'));}
   }
   if(form?.action==='logout'){res.setHeader('Set-Cookie',cookie('',0));return res.redirect(303,'/clients');}
   if(typeof form?.password!=='string'||form.password.length>256||!equal(form.password,password)){
