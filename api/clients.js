@@ -54,7 +54,7 @@ async function directoryRequest(method='GET',slug='',data){
   if(!secret)throw Error('Database connection not configured');
   const headers={apikey:secret,'Content-Type':'application/json',Prefer:'return=minimal'};
   if(secret.startsWith('eyJ'))headers.Authorization='Bearer '+secret;
-  const url='https://jjzjqjvdnaeuftptvmyw.supabase.co/rest/v1/twg_client_directory'+(slug?'?slug=eq.'+encodeURIComponent(slug):'?select=slug,email,phone,wedding_date,status,package_name,venue,addons,contract_cents,paid_cents,payment_due_date,invoice_url,square_booking_payment_id,square_synced_at,square_receipt_url,square_invoice_id');
+  const url='https://jjzjqjvdnaeuftptvmyw.supabase.co/rest/v1/twg_client_directory'+(slug?'?slug=eq.'+encodeURIComponent(slug):'?select=slug,email,phone,wedding_date,status,package_name,venue,addons,contract_cents,paid_cents,payment_due_date,invoice_url,square_booking_payment_id,square_synced_at,square_receipt_url,square_invoice_id,square_extra_invoice_ids,recorded_tip_cents');
   const response=await fetch(url,{method,headers,body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(5000)});
   if(!response.ok)throw Error('Database request failed');
   return method==='GET'?await response.json():null;
@@ -146,16 +146,17 @@ function invoiceAmounts(i){
  const total=requests.reduce((a,q)=>a+cents(q.computed_amount_money),0),paid=requests.reduce((a,q)=>a+cents(q.total_completed_amount_money),0);
  return {total,paid};
 }
-async function saveInvoice(record,i){
+async function saveInvoice(record,i,extras=[],tip=record.recorded_tip_cents){
  if(!eligibleInvoice(i)||!invoiceAmounts(i))throw Error('Invoice not eligible or amounts unavailable');
  if(record.square_booking_payment_id)throw Error('Website booking already linked');
- const {total,paid}=invoiceAmounts(i),p=i.primary_recipient||{};
- const data={square_invoice_id:i.id,square_synced_at:new Date().toISOString(),contract_cents:total,paid_cents:paid,updated_at:new Date().toISOString()};
+ if(extras.some(x=>!eligibleInvoice(x)||!invoiceAmounts(x)))throw Error('Additional invoice needs review');
+ const amounts=[i,...extras].map(invoiceAmounts);const total=amounts.reduce((a,x)=>a+x.total,0),paid=amounts.reduce((a,x)=>a+x.paid,0),p=i.primary_recipient||{};
+ const data={square_invoice_id:i.id,square_extra_invoice_ids:extras.map(x=>x.id),recorded_tip_cents:tip,square_synced_at:new Date().toISOString(),contract_cents:total,paid_cents:paid,updated_at:new Date().toISOString()};
  const url=invoiceLink(i.public_url);if(url)data.invoice_url=url;
  const email=String(p.email_address||'').trim(),phone=String(p.phone_number||'').trim();
  if(!record.email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))data.email=email;
  if(!record.phone&&phone.length<=32&&/^[+\d ().-]{10,32}$/.test(phone))data.phone=phone;
- const dates=(i.payment_requests||[]).map(q=>q.due_date).filter(squareDate).sort();if(dates.length)data.payment_due_date=dates[dates.length-1];
+ const dates=[i,...extras].flatMap(x=>x.payment_requests||[]).map(q=>q.due_date).filter(squareDate).sort();if(dates.length)data.payment_due_date=dates[dates.length-1];
  const words=[i.title,i.description].join(' ');const packages=Object.keys(squarePackages).filter(k=>words.toLowerCase().includes(k.toLowerCase()));
  if(!record.package_name&&packages.length===1)data.package_name=packages[0];
  await directoryRequest('PATCH',record.slug,data);
@@ -166,7 +167,7 @@ function invoicePicker(record,item,invoices){
  const eligible=invoices.filter(i=>eligibleInvoice(i)&&invoiceAmounts(i));
  const sorted=[...eligible].sort((a,b)=>Number(matches.includes(b))-Number(matches.includes(a)));
  const opts=sorted.map(i=>{const p=i.primary_recipient||{},a=invoiceAmounts(i);return '<option value="'+attr(i.id)+'"'+(record.square_invoice_id===i.id?' selected':'')+'>'+attr((matches.includes(i)?'Possible match · ':'')+[p.given_name,p.family_name].filter(Boolean).join(' ')+' · '+(i.title||'Invoice')+' · '+(i.invoice_number||i.id)+' · '+money(a.total)+' · '+i.status)+'</option>'}).join('');
- return '<details class="editor"><summary>'+ (record.square_invoice_id?'Change linked Square invoice':'Find and link Square invoice')+'</summary><form method="post" action="/clients"><input type="hidden" name="action" value="link-invoice"><input type="hidden" name="slug" value="'+attr(record.slug)+'"><label>Choose the full wedding invoice<select name="invoice_id" required><option value="">Select an invoice</option>'+opts+'</select></label><label style="display:flex;gap:8px;align-items:center"><input style="width:auto" type="checkbox" name="confirm" value="yes" required> I verified this is the full wedding invoice for this couple, not a separate deposit or add-on invoice.</label><p>Linking replaces the recorded financial totals with this invoice’s amounts. Separate invoices are not included.</p><button>Link and import invoice</button></form></details>';
+ return '<details class="editor"><summary>'+ (record.square_invoice_id?'Change linked Square invoice':'Find and link Square invoice')+'</summary><form method="post" action="/clients"><input type="hidden" name="action" value="link-invoice"><input type="hidden" name="slug" value="'+attr(record.slug)+'"><label>Choose the primary wedding invoice<select name="invoice_id" required><option value="">Select an invoice</option>'+opts+'</select></label><label>Additional invoices (hold Command or Ctrl to select multiple)<select name="extra_ids" multiple size="6">'+sorted.map(i=>{const p=i.primary_recipient||{};return '<option value="'+attr(i.id)+'"'+((record.square_extra_invoice_ids||[]).includes(i.id)?' selected':'')+'>'+attr([p.given_name,p.family_name,i.title,i.invoice_number,money(invoiceAmounts(i).total)].filter(Boolean).join(' · '))+'</option>'}).join('')+'</select></label><label>Separately recorded tips (USD)<input type="number" name="tip" min="0" step="0.01" value="'+(record.recorded_tip_cents==null?'':(record.recorded_tip_cents/100).toFixed(2))+'"></label><label style="display:flex;gap:8px;align-items:center"><input style="width:auto" type="checkbox" name="confirm" value="yes" required> I verified all selected invoices belong to this couple and represent distinct charges; no overlapping full-contract and deposit invoices.</label><p>Selected invoices are combined. Tips are recorded separately and do not reduce the contract balance.</p><button>Link and import invoice</button></form></details>';
 }
 
 async function syncSquare(){
@@ -180,7 +181,7 @@ async function syncSquare(){
       return ((a[0]===names[0]&&c[0]===names[1])||(a[0]===names[1]&&c[0]===names[0]))&&(!record.wedding_date||record.wedding_date===b.date)&&(!record.email||record.email.toLowerCase()===b.email.toLowerCase());
     });
     const name=item[0].replace('&amp;','&');
-    if(record.square_invoice_id){const i=invoices.find(x=>x.id===record.square_invoice_id);try{if(!i)throw Error('Linked invoice not found');await saveInvoice(record,i);messages.push(name+': invoice synced');}catch{messages.push(name+': linked invoice needs review');}continue;}
+    if(record.square_invoice_id){const i=invoices.find(x=>x.id===record.square_invoice_id);try{if(!i)throw Error('Linked invoice not found');const extras=(record.square_extra_invoice_ids||[]).map(id=>invoices.find(x=>x.id===id));if(extras.some(x=>!x))throw Error('Additional invoice missing');await saveInvoice(record,i,extras);messages.push(name+': invoice synced');}catch{messages.push(name+': linked invoice needs review');}continue;}
     if(candidates.length!==1){messages.push(name+': '+(candidates.length?'multiple matches; skipped':'no verified match'));continue;}
     const b=candidates[0];
     if(records.some(x=>x.slug!==record.slug&&x.square_booking_payment_id===b.id)){messages.push(name+': payment already linked; skipped');continue;}
@@ -196,7 +197,7 @@ async function syncSquare(){
 
 function financial(record){
  const r=record||{}, due=balance(r),total=r.contract_cents,paid=r.paid_cents,percent=total>0&&paid!=null?Math.max(0,Math.min(100,Math.round(paid/total*100))):null,link=invoiceLink(r.invoice_url);
- return '<section class="timeline finance"><div class="timeline-head"><span>Booked collection</span><strong>'+attr(r.package_name||'Not recorded')+'</strong></div>'+(r.venue?'<p>'+attr(r.venue)+'</p>':'')+(r.addons?'<p>Add-ons: '+attr(r.addons)+'</p>':'')+'<div class="dates"><div><small>Contract total</small>'+money(total)+'</div><div><small>Amount paid</small>'+money(paid)+'</div><div><small>Balance due</small>'+money(due)+'</div></div>'+(percent==null?'':'<div class="track"><div class="fill" style="width:'+percent+'%"></div></div><p>'+percent+'% paid</p>')+'<div class="timeline-foot"><span>Payment due: '+(r.payment_due_date?formatDate(Date.parse(r.payment_due_date+'T00:00:00Z')):'Not recorded')+'</span>'+(link?'<a href="'+attr(link)+'" target="_blank" rel="noopener noreferrer">View Square invoice ↗</a>':'<span>Invoice not linked</span>')+'</div>'+(invoiceLink(r.square_receipt_url)?'<p><a href="'+attr(invoiceLink(r.square_receipt_url))+'" target="_blank" rel="noopener noreferrer">View booking receipt ↗</a></p>':'')+'<small>'+(r.square_synced_at?(r.square_invoice_id?'Square invoice synced · ':'Square booking payments synced · ')+attr(formatDate(Date.parse(r.square_synced_at))):'Manually recorded · not synced to Square')+'</small></section>';
+ return '<section class="timeline finance"><div class="timeline-head"><span>Booked collection</span><strong>'+attr(r.package_name||'Not recorded')+'</strong></div>'+(r.venue?'<p>'+attr(r.venue)+'</p>':'')+(r.addons?'<p>Add-ons: '+attr(r.addons)+'</p>':'')+'<div class="dates"><div><small>Contract total</small>'+money(total)+'</div><div><small>Amount paid</small>'+money(paid)+'</div><div><small>Balance due</small>'+money(due)+'</div></div>'+(percent==null?'':'<div class="track"><div class="fill" style="width:'+percent+'%"></div></div><p>'+percent+'% paid</p>')+'<div class="timeline-foot"><span>Payment due: '+(r.payment_due_date?formatDate(Date.parse(r.payment_due_date+'T00:00:00Z')):'Not recorded')+'</span>'+(link?'<a href="'+attr(link)+'" target="_blank" rel="noopener noreferrer">View Square invoice ↗</a>':'<span>Invoice not linked</span>')+'</div>'+(invoiceLink(r.square_receipt_url)?'<p><a href="'+attr(invoiceLink(r.square_receipt_url))+'" target="_blank" rel="noopener noreferrer">View booking receipt ↗</a></p>':'')+(r.recorded_tip_cents!=null?'<p>Separately recorded tips: '+money(r.recorded_tip_cents)+'</p>':'')+((r.square_extra_invoice_ids||[]).length?'<p>'+ (1+r.square_extra_invoice_ids.length)+' linked invoices</p>':'')+'<small>'+(r.square_synced_at?(r.square_invoice_id?'Square invoice synced · ':'Square booking payments synced · ')+attr(formatDate(Date.parse(r.square_synced_at))):'Manually recorded · not synced to Square')+'</small></section>';
 }
 function overview(clients){
  const active=clients.filter(c=>c[1]==='In Progress').length, delivered=clients.filter(c=>c[1]==='Delivered').length, upcoming=clients.filter(c=>c[1]==='Upcoming').length;
@@ -242,13 +243,15 @@ export default async function handler(req,res){
   }
   if(req.method!=='POST'){res.setHeader('Allow','GET, HEAD, POST');return res.status(405).end();}
   if(req.headers.origin!==origin)return res.status(403).end();
-  const form=typeof req.body==='string'?Object.fromEntries(new URLSearchParams(req.body)):req.body;
+  const params=typeof req.body==='string'?new URLSearchParams(req.body):null;
+  const form=params?{...Object.fromEntries(params),extra_ids:params.getAll('extra_ids')}:req.body;
   if(form?.action==='link-invoice'){
  if(!authenticated(req,key))return res.status(403).end();
  if(form.confirm!=='yes'||typeof form.invoice_id!=='string'||typeof form.slug!=='string')return res.status(400).end();
  try{const records=await directoryRequest(),record=records.find(x=>x.slug===form.slug),invoices=await squareInvoices(),i=invoices.find(x=>x.id===form.invoice_id);
- if(!record||!i||records.some(x=>x.slug!==record.slug&&x.square_invoice_id===i.id))throw Error('Invoice cannot be linked');
- await saveInvoice(record,i);return res.status(200).send(dashboard(await directoryRequest(),'Invoice linked and imported.',true,invoices));
+ const ids=[...new Set(Array.isArray(form.extra_ids)?form.extra_ids:form.extra_ids?[form.extra_ids]:[])].filter(id=>id!==form.invoice_id);const extras=ids.map(id=>invoices.find(x=>x.id===id));const chosen=[form.invoice_id,...ids];
+ if(!record||!i||extras.some(x=>!x)||records.some(x=>x.slug!==record.slug&&[x.square_invoice_id,...(x.square_extra_invoice_ids||[])].some(id=>chosen.includes(id))))throw Error('Invoice cannot be linked');
+ await saveInvoice(record,i,extras,parseMoney(form.tip??''));return res.status(200).send(dashboard(await directoryRequest(),'Invoice linked and imported.',true,invoices));
  }catch{return res.status(400).send(dashboard(await directoryRequest().catch(()=>[]),'Invoice could not be linked. Verify the selected invoice and try again.',true));}
  }
  if(form?.action==='sync-square'){
