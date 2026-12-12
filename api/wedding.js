@@ -34,10 +34,11 @@ export default async function handler(req,res){
  const token=req.query?.token,planning=req.query?.planning==='1';
  if(!validToken(token))return res.status(404).end();
  const filter='?'+(planning?'planning_token':'page_token')+'=eq.'+encodeURIComponent(token);
- const select='&select=couple_name,wedding_date,status,venue'+(planning?','+fields.map(f=>f[0]).join(',')+',final_details,package_name,film_enhancements':'');
+ const select='&select=slug,couple_name,wedding_date,status,venue'+(planning?','+fields.map(f=>f[0]).join(',')+',final_details,package_name,film_enhancements':'');
  try{
  const [r]=await bookingDb(filter+select);
  if(!r||planning&&r.status==='Delivered')return res.status(404).end();
+ if(planning&&req.query?.slug!==undefined&&req.query.slug!==r.slug)return res.status(404).end();
  if(req.method==='POST'){
   if(!planning||req.headers.origin!=='https://www.theweddinggoats.com')return res.status(403).end();
   const b=typeof req.body==='string'?JSON.parse(req.body):req.body;
