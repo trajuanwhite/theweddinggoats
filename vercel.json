@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/clients",
+      "destination": "/api/clients"
+    },
+    {
       "source": "/austin-amberlee",
       "destination": "/api/austin-amberlee"
     },
