@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/planning/:token",
+      "destination": "/api/wedding?token=:token&planning=1"
+    },
+    {
       "source": "/wedding/:token",
       "destination": "/api/wedding?token=:token"
     },
