@@ -303,6 +303,14 @@ export default async function handler(req, res) {
     }
 
     delivered = true;
+    try {
+      const key=process.env.CLIENT_PORTAL_DB_KEY;
+      if(!key)throw Error('Inquiry database not configured');
+      const headers={apikey:key,'Content-Type':'application/json',Prefer:'resolution=ignore-duplicates,return=minimal'};
+      if(key.startsWith('eyJ'))headers.Authorization='Bearer '+key;
+      const saved=await fetch('https://jjzjqjvdnaeuftptvmyw.supabase.co/rest/v1/twg_inquiries?on_conflict=fingerprint',{method:'POST',headers,signal:AbortSignal.timeout(5000),body:JSON.stringify({fingerprint,couple_name:clean(yourName)+' & '+clean(partnerName),email:emailAddress,phone:clean(phone).slice(0,64),wedding_date:clean(weddingDate),venue:clean(venueOrCity).slice(0,2000),package_name:clean(filmPackage).slice(0,200),vision:clean(vision).slice(0,2000),planner:clean(planner).slice(0,200),referral:clean(heard).slice(0,200),risk_score:risk.score})});
+      if(!saved.ok)throw Error('Inquiry database write failed');
+    }catch(e){console.error('Inquiry dashboard storage failed',e.message);}
     return res.status(200).json({ ok: true });
   } catch (error) {
     console.error('Inquiry endpoint error', error?.message || error);
