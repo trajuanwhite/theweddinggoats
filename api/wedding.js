@@ -3,7 +3,7 @@ import {randomBytes} from 'node:crypto';
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const fields=[
  ['vision_story','Your love story','How did you meet? What brought you together, and what makes your relationship yours?'],
- ['vision_moments','Meaningful moments','Which moments, reactions, vows or special events are must-capture memories?'],
+ ['vision_moments','Meaningful moments','Which moments, reactions, vows or special events are most meaningful to you? We’d love to know what you hope to see reflected in your wedding film.'],
  ['vision_people','Family & loved ones','Are there important people or family moments we should know about? Share only what you are comfortable sharing.'],
  ['vision_details','Wedding day details','Tell us about traditions, surprises, ceremony or reception plans that matter to your film.'],
  ['vision_extra','Anything else','What else should we know? What do you hope to feel watching your film years from now?']
