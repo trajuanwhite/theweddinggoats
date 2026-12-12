@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/carleigh-chance",
+      "destination": "/api/carleigh-chance"
+    },
+    {
       "source": "/clients",
       "destination": "/api/clients"
     },
