@@ -5,6 +5,10 @@
       "destination": "/api/austin-amberlee"
     },
     {
+      "source": "/ashwin-brianna",
+      "destination": "/api/ashwin-brianna"
+    },
+    {
       "source": "/hashtags",
       "destination": "/hashtags.html"
     },
