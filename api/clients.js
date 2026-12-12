@@ -57,7 +57,7 @@ async function directoryRequest(method='GET',slug='',data){
   if(!secret)throw Error('Database connection not configured');
   const headers={apikey:secret,'Content-Type':'application/json',Prefer:'return=minimal'};
   if(secret.startsWith('eyJ'))headers.Authorization='Bearer '+secret;
-  const url='https://jjzjqjvdnaeuftptvmyw.supabase.co/rest/v1/twg_client_directory'+(slug?'?slug=eq.'+encodeURIComponent(slug):'?select=slug,email,phone,wedding_date,status,package_name,venue,addons,contract_cents,paid_cents,payment_due_date,invoice_url,square_booking_payment_id,square_synced_at,square_receipt_url,square_invoice_id,square_extra_invoice_ids,recorded_tip_cents,booking_id,couple_name,page_token,production_notes,contact_email,planning_token,vision_story,vision_style,vision_moments,vision_people,vision_details,vision_extra,final_details,delivery_extension_days,film_enhancements');
+  const url='https://jjzjqjvdnaeuftptvmyw.supabase.co/rest/v1/twg_client_directory'+(slug?'?slug=eq.'+encodeURIComponent(slug):'?select=slug,email,phone,wedding_date,status,package_name,venue,addons,contract_cents,paid_cents,payment_due_date,invoice_url,square_booking_payment_id,square_synced_at,square_receipt_url,square_invoice_id,square_extra_invoice_ids,recorded_tip_cents,booking_id,couple_name,page_token,production_notes,contact_email,planning_token,vision_story,vision_style,vision_moments,vision_people,vision_details,vision_extra,final_details,delivery_extension_days,film_enhancements,coordinator_requested,coordinator_notes,coordinator_submitted_at,timeline_name,timeline_uploaded_at');
   const response=await fetch(url,{method,headers,body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(5000)});
   if(!response.ok)throw Error('Database request failed');
   return method==='GET'?await response.json():null;
@@ -276,6 +276,12 @@ function filmVision(record){
  const answers=fields.filter(([k])=>String(record[k]||'').trim()).map(([k,label])=>'<div><strong>'+label+'</strong><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+attr(record[k])+'</p></div>').join('');
  return '<details class="more-details"><summary>Film Vision · '+count+' of 5 completed</summary><div class="detail-stack"><div class="track"><div class="fill" style="width:'+Math.round(count/5*100)+'%"></div></div><p class="summary-note">Private couple responses. Share this planning link only with the couple.</p><div class="actions"><a class="action secondary" target="_blank" rel="noopener noreferrer" href="'+attr(url)+'">Open planning page</a><button class="secondary" type="button" data-link="'+attr(url)+'">Copy private link</button></div>'+ (answers||'<p>No responses yet.</p>')+(record.final_details?'<div><strong>Final wedding details</strong><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+attr(record.final_details)+'</p></div>':'')+'</div></details>';
 }
+function finalDetailsReview(record){
+ if(!record?.planning_token||record.status==='Delivered')return '';
+ const received=record.coordinator_submitted_at||record.timeline_uploaded_at||String(record.final_details||'').trim();
+ const status=received?'Details received — awaiting review':record.coordinator_requested?'Awaiting wedding coordinator':'Awaiting final details';
+ return '<details class="more-details"><summary>Final details · '+status+'</summary><div class="detail-stack">'+(record.coordinator_notes?'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+attr(record.coordinator_notes)+'</p>':'')+(record.timeline_name?'<a class="action secondary" href="/clients?timeline='+encodeURIComponent(record.slug)+'">Download '+attr(record.timeline_name)+'</a>':'<p>No PDF timeline uploaded.</p>')+(record.coordinator_submitted_at?'<p>Coordinator submission: '+attr(record.coordinator_submitted_at)+'</p>':'')+'</div></details>';
+}
 function productionNotes(record){
  if(!record)return '';
  const notes=record.production_notes||'';
@@ -283,7 +289,7 @@ function productionNotes(record){
 }
 function clientCard(name,status,path,date,record,ready,invoices){
  const r=record||{},meta=[r.package_name||'Collection not recorded',r.venue].filter(Boolean).map(attr).join(' · ');
- return '<article class="client"><div class="client-heading">'+weddingDateTile(date)+'<div class="client-info"><h2>'+name+'</h2><span class="status">'+attr(status)+'</span><p class="client-meta">'+meta+'</p>'+weddingCountdown(status,date)+'</div></div>'+contactActions(path,record,ready)+compactSummary(status,date,record)+'<details class="more-details"><summary>Booking, payments &amp; invoices</summary><div class="detail-stack">'+(r.booking_id?'<p class="summary-note">Booking ID: '+attr(r.booking_id)+'</p>':'')+financial(record)+timeline(status,date,record)+(record?invoiceReview(record,[name,status,path,date],invoices)+invoicePicker(record,[name,status,path,date],invoices):'')+'</div></details>'+(ready?filmVision(record)+(record&&record.status!=='Delivered'?enhancementReview(record):'')+productionNotes(record)+editor(path,status,date,record):'')+'</article>';
+ return '<article class="client"><div class="client-heading">'+weddingDateTile(date)+'<div class="client-info"><h2>'+name+'</h2><span class="status">'+attr(status)+'</span><p class="client-meta">'+meta+'</p>'+weddingCountdown(status,date)+'</div></div>'+contactActions(path,record,ready)+compactSummary(status,date,record)+'<details class="more-details"><summary>Booking, payments &amp; invoices</summary><div class="detail-stack">'+(r.booking_id?'<p class="summary-note">Booking ID: '+attr(r.booking_id)+'</p>':'')+financial(record)+timeline(status,date,record)+(record?invoiceReview(record,[name,status,path,date],invoices)+invoicePicker(record,[name,status,path,date],invoices):'')+'</div></details>'+(ready?filmVision(record)+finalDetailsReview(record)+(record&&record.status!=='Delivered'?enhancementReview(record):'')+productionNotes(record)+editor(path,status,date,record):'')+'</article>';
 }
 
 const inquiryStatuses=['New','Contacted','Consultation','Proposal sent','Closed'];
@@ -321,6 +327,7 @@ export default async function handler(req,res){
   if(req.method==='GET'||req.method==='HEAD'){
     if(req.headers.host==='theweddinggoats.vercel.app')return res.redirect(302,origin+'/clients');
     if(!authenticated(req,key))return res.status(200).send(login());
+    if(req.query?.timeline){const slug=req.query.timeline;if(typeof slug!=='string'||!/^[a-z0-9][a-z0-9-]{1,100}$/.test(slug))return res.status(400).end();try{const [r]=await directoryRequest('GET',slug);if(!r?.timeline_pdf)return res.status(404).end();res.setHeader('Content-Type','application/pdf');res.setHeader('Content-Disposition','attachment; filename="wedding-timeline.pdf"');return res.status(200).send(Buffer.from(r.timeline_pdf,'base64'));}catch{return res.status(503).end();}}
     try{return res.status(200).send(dashboard(await directoryRequest(),req.query?.saved==='1'?'Changes saved.':'',true,[],await inquiryDb('?select=id,couple_name,email,phone,wedding_date,venue,package_name,vision,planner,referral,risk_score,status,created_at&order=created_at.desc&limit=500').catch(()=>null)));}catch{return res.status(200).send(dashboard([],'Client editing is unavailable until secure database access is configured.',false));}
   }
   if(req.method!=='POST'){res.setHeader('Allow','GET, HEAD, POST');return res.status(405).end();}
