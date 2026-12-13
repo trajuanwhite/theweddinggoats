@@ -102,7 +102,7 @@ header {
   .hero-description { margin-top: 17px; }
   .hero-actions { margin-top: 20px; }
 }
-.film-card .featured-preview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s ease;pointer-events:none}.film-card .featured-preview.visible{opacity:1}.film-card:after{z-index:1;pointer-events:none}.film-card .film-label{z-index:3}@media(prefers-reduced-motion:reduce){.film-card .featured-preview{display:none}}</style>
+.film-card .featured-preview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none}.film-card .featured-preview.visible{opacity:1}.film-card:after{z-index:1;pointer-events:none}.film-card .film-label{z-index:3}@media(prefers-reduced-motion:reduce){.film-card .featured-preview{display:none}}</style>
 <link rel="stylesheet" href="/assets/mobile-nav.css">
 
 <style>
@@ -157,10 +157,10 @@ header {
 <script>(function(){const modal=document.getElementById('filmModal'),player=document.getElementById('filmPlayer'),title=document.getElementById('filmModalTitle'),closeButton=document.getElementById('filmModalClose'),trigger=document.querySelector('.film-trigger');let activeTrigger=null;function openFilm(button){activeTrigger=button;title.textContent=button.dataset.title||'Wedding Film';modal.classList.toggle('open-gate',button.hasAttribute('data-open-gate'));player.src=button.dataset.video;modal.classList.add('open');modal.setAttribute('aria-hidden','false');document.body.classList.add('modal-open');player.load();const p=player.play();if(p&&p.catch)p.catch(()=>{});}function closeFilm(){player.pause();player.removeAttribute('src');player.load();modal.classList.remove('open');modal.setAttribute('aria-hidden','true');document.body.classList.remove('modal-open');if(activeTrigger)activeTrigger.focus();}if(trigger)trigger.addEventListener('click',()=>openFilm(trigger));closeButton.addEventListener('click',closeFilm);modal.addEventListener('click',e=>{if(e.target===modal)closeFilm()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('open'))closeFilm()});})();</script>
 <script>(function(){
 const card=document.querySelector('.featured-film .film-card'),v=card?.querySelector('.featured-preview'),trigger=card?.querySelector('.film-trigger'),modal=document.getElementById('filmModal');if(!v||!trigger||matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.connection?.saveData)return;
-let timer=0,fadeTimer=0,active=false,visible=false,last=-1,failed=false;
+let timer=0,active=false,visible=false,last=-1,failed=false;
 v.muted=true;v.defaultMuted=true;v.playsInline=true;
-function stop(){active=false;clearTimeout(timer);clearTimeout(fadeTimer);v.pause();v.classList.remove('visible');}
-function next(){if(!active)return;const d=v.duration;if(!Number.isFinite(d)||d<12)return;v.classList.remove('visible');fadeTimer=setTimeout(()=>{if(!active)return;const start=Math.min(12,d*.08),end=Math.max(start,d-12);let t=start+Math.random()*(end-start);for(let i=0;i<6&&Math.abs(t-last)<Math.min(15,d/4);i++)t=start+Math.random()*(end-start);last=t;try{v.currentTime=t;}catch{stop();}},v.paused?0:400);}
+function stop(){active=false;clearTimeout(timer);v.pause();v.classList.remove('visible');}
+function next(){if(!active)return;const d=v.duration;if(!Number.isFinite(d)||d<12)return;const start=Math.min(12,d*.08),end=Math.max(start,d-12);let t=start+Math.random()*(end-start);for(let i=0;i<6&&Math.abs(t-last)<Math.min(15,d/4);i++)t=start+Math.random()*(end-start);last=t;try{v.currentTime=t;}catch{stop();}}
 v.addEventListener('loadedmetadata',next);
 v.addEventListener('seeked',()=>{if(!active)return;v.play().then(()=>{if(!active){v.pause();return;}v.classList.add('visible');clearTimeout(timer);timer=setTimeout(next,5000);}).catch(()=>{failed=true;stop();});});
 v.addEventListener('error',()=>{failed=true;stop();});
