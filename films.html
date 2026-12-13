@@ -21,6 +21,8 @@
 .featured>img,.featured video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .featured video{opacity:0;z-index:1;transform:scale(var(--crop,1))}
 .featured video.visible{opacity:1}
+#jamichael-tamela .ceremony-still{opacity:1;z-index:0;pointer-events:none}
+#jamichael-tamela{background:linear-gradient(120deg,#575348,#24231f)}
 /* Center the active picture on narrow screens, accounting for letterboxed masters. */
 @media (max-width:650px), (max-height:500px) and (pointer:coarse) and (orientation:landscape){
  .portfolio .featured video{
@@ -46,7 +48,7 @@
 <div class="featured" hidden><video muted playsinline aria-hidden="true"></video><img src="https://www.dropbox.com/scl/fi/9pv2tqc5nddcs4a3yccre/Johnathan-Melody.jpeg?rlkey=ycwfccpcqnycpelvbf74v6l0p&raw=1" alt="Johnathan and Melody wedding film" style="--thumbnail-scale:1.26"><button class="film-trigger" type="button" aria-label="Watch Johnathan and Melody wedding film" data-title="Johnathan + Melody" data-video="https://www.dropbox.com/scl/fi/m48ymovep1gcn0itepa02/Johnathan-Melody.mp4?rlkey=3yypn3hp1myvtqvopnj0edg8j&raw=1"></button><span class="play">Watch Film</span><div class="overlay"><h2>Johnathan + Melody</h2><p>Featured Wedding Film</p></div></div>
 <div class="featured" hidden><video muted playsinline aria-hidden="true"></video><img src="https://www.dropbox.com/scl/fi/nteim66givfykpde61clc/Eric-Amber.jpeg?rlkey=wgqr9ortwnwdcwghgufphxjpc&raw=1" alt="Eric and Amber wedding film" style="--thumbnail-scale:1.58"><button class="film-trigger" type="button" aria-label="Watch Eric and Amber wedding film" data-title="Eric + Amber" data-video="https://www.dropbox.com/scl/fi/4pj1yjmu5hfosnrd0d8wk/Eric-Amber.mp4?rlkey=7jv89706qor80ckqza1hadkz5&raw=1"></button><span class="play">Watch Film</span><div class="overlay"><h2>Eric + Amber</h2><p>Featured Wedding Film</p></div></div>
 <div class="featured" hidden><video muted playsinline aria-hidden="true"></video><img src="https://www.dropbox.com/scl/fi/4vj6ayb8rvuoif0nhz4pc/Jacob-Madison.jpeg?rlkey=pkofo27w7e2n28t7bg1vp9hdv&raw=1" alt="Jacob and Madison wedding film" style="--thumbnail-scale:1.3"><button class="film-trigger" type="button" aria-label="Watch Jacob and Madison wedding film" data-title="Jacob + Madison" data-video="https://www.dropbox.com/scl/fi/9rndak80mbk5765201iew/Jacob-Madison.mp4?rlkey=4isqm0e1kab108auyy4uw7npn&raw=1"></button><span class="play">Watch Film</span><div class="overlay"><h2>Jacob + Madison</h2><p>Featured Wedding Film</p></div></div>
-<div class="featured" id="jamichael-tamela" hidden><video muted playsinline aria-hidden="true"></video><img src="https://images.squarespace-cdn.com/content/v1/5b5b796b4cde7aa7f47858ae/bb55d3f4-d20d-4968-ac6d-c5f76d794ba6/Screenshot%2B2023-10-26%2Bat%2B5.28.06%2BPM.png" alt="JaMichael and Tamela wedding film" style="--thumbnail-scale:1.49"><a data-video="https://www.dropbox.com/scl/fi/hfzdpxbdzi7hfj1zfjkbg/JaMichael-Tamela-4k.mov?rlkey=wywz4pu0a76hsvcj7us1rugdv&amp;raw=1" class="film-trigger" href="https://www.dropbox.com/scl/fi/hfzdpxbdzi7hfj1zfjkbg/JaMichael-Tamela-4k.mov?rlkey=wywz4pu0a76hsvcj7us1rugdv&amp;dl=0" aria-label="Watch JaMichael and Tamela’s wedding film on Dropbox"></a><span class="play">Watch Film</span><div class="overlay"><h2>JaMichael + Tamela</h2><p>Featured Wedding Film</p></div></div>
+<div class="featured" id="jamichael-tamela" hidden><video muted playsinline aria-hidden="true"></video><video class="ceremony-still" muted playsinline preload="none" aria-hidden="true"></video><a data-video="https://www.dropbox.com/scl/fi/hfzdpxbdzi7hfj1zfjkbg/JaMichael-Tamela-4k.mov?rlkey=wywz4pu0a76hsvcj7us1rugdv&amp;raw=1" class="film-trigger" href="https://www.dropbox.com/scl/fi/hfzdpxbdzi7hfj1zfjkbg/JaMichael-Tamela-4k.mov?rlkey=wywz4pu0a76hsvcj7us1rugdv&amp;dl=0" aria-label="Watch JaMichael and Tamela’s wedding film on Dropbox"></a><span class="play">Watch Film</span><div class="overlay"><h2>JaMichael + Tamela</h2><p>Featured Wedding Film</p></div></div>
 <p class="soon">Coming soon &nbsp; · &nbsp; Jaylin + Amber</p></section><section class="closing"><div class="shell"><div class="eyebrow">Your story belongs here</div><h2>Ready to make something worth replaying?</h2><a href="/inquiry.html">Tell us about your wedding</a></div></section></main><div class="film-modal" id="filmModal" role="dialog" aria-modal="true" aria-labelledby="filmModalTitle" aria-hidden="true"><div class="modal-inner"><button class="modal-close" id="filmModalClose" type="button" aria-label="Close film">×</button><h2 class="modal-title" id="filmModalTitle">Wedding Film</h2><div class="video-wrap"><video id="filmPlayer" controls playsinline preload="metadata"></video></div><p class="modal-note">Press Esc or click outside the film to close.</p></div></div><script>(function(){const modal=document.getElementById('filmModal'),player=document.getElementById('filmPlayer'),title=document.getElementById('filmModalTitle'),closeButton=document.getElementById('filmModalClose'),triggers=document.querySelectorAll('.film-trigger[data-video]');let activeTrigger=null;function openFilm(button){activeTrigger=button;title.textContent=button.dataset.title||'Wedding Film';modal.classList.toggle('open-gate',button.hasAttribute('data-open-gate'));player.src=button.dataset.video;modal.classList.add('open');modal.setAttribute('aria-hidden','false');document.body.classList.add('modal-open');player.load();const p=player.play();if(p&&p.catch)p.catch(()=>{});}function closeFilm(){player.pause();player.removeAttribute('src');player.load();modal.classList.remove('open');modal.setAttribute('aria-hidden','true');document.body.classList.remove('modal-open');if(activeTrigger)activeTrigger.focus();}triggers.forEach(button=>button.addEventListener('click',()=>openFilm(button)));closeButton.addEventListener('click',closeFilm);modal.addEventListener('click',e=>{if(e.target===modal)closeFilm()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('open'))closeFilm()});})();</script><script>
 (()=>{
 const cards=[...document.querySelectorAll('.featured')],modal=document.getElementById('filmModal');
@@ -72,10 +74,22 @@ document.addEventListener('keydown',e=>{
  if(e.key==='ArrowLeft')move(-1);
  if(e.key==='ArrowRight')move(1);
 });
+const wedding=document.getElementById('jamichael-tamela');
+const poster=wedding.querySelector('.ceremony-still');
+function loadPoster(){
+ if(wedding.hidden||poster.hasAttribute('src'))return;
+ poster.src=wedding.querySelector('.film-trigger').dataset.video+'#t=173.57';
+ poster.preload='metadata';
+ poster.addEventListener('loadedmetadata',()=>{poster.currentTime=173.57},{once:true});
+ poster.load();
+}
+new MutationObserver(loadPoster).observe(wedding,{attributes:true,attributeFilter:['hidden']});
+loadPoster();
 if(matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.connection?.saveData)return;
 for(const card of cards){
  const first=card.querySelector('video'),trigger=card.querySelector('.film-trigger');
- const scale=Number(card.querySelector('img').style.getPropertyValue('--thumbnail-scale'))||1;
+ const still=card.querySelector('.ceremony-still');
+ const scale=still?1.49:Number(card.querySelector('img').style.getPropertyValue('--thumbnail-scale'))||1;
 
  // The 3:2 open-gate film already fills the portrait frame.
  const phoneScale=trigger.hasAttribute('data-open-gate')?1:Math.max(1.4,scale*1.04);
