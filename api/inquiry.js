@@ -168,7 +168,7 @@ export default async function handler(req, res) {
       return res.status(429).json({ ok: false, error: 'Too many inquiry attempts. Please try again shortly.' });
     }
 
-    const required = [yourName, partnerName, email, weddingDate, venueOrCity, vision, acknowledgement];
+    const required = [yourName, partnerName, email, weddingDate, venueOrCity, acknowledgement];
     if (required.some((value) => !clean(value))) {
       return res.status(400).json({ ok: false, error: 'Missing required fields' });
     }
@@ -190,7 +190,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ ok: false, error: 'Please enter a valid upcoming wedding date' });
     }
 
-    if (looksSuspiciousText(venueOrCity, 2) || looksSuspiciousText(vision, 10)) {
+    if (looksSuspiciousText(venueOrCity, 2) || (clean(vision) && looksSuspiciousText(vision, 10))) {
       return res.status(400).json({ ok: false, error: 'Please check the wedding details and try again' });
     }
 
@@ -267,8 +267,6 @@ export default async function handler(req, res) {
             <h2 style="font-size:15px;text-transform:uppercase;letter-spacing:1.5px;margin:0 0 14px;">Interested In</h2>
             <p style="margin:0 0 26px;font-size:15px;line-height:1.7;">${escapeHtml(clean(filmPackage) || 'Not sure yet')}</p>
 
-            <h2 style="font-size:15px;text-transform:uppercase;letter-spacing:1.5px;margin:0 0 14px;">What They Want to Remember Most</h2>
-            <p style="margin:0 0 26px;font-size:15px;line-height:1.75;white-space:pre-wrap;">${escapeHtml(clean(vision))}</p>
 
             <h2 style="font-size:15px;text-transform:uppercase;letter-spacing:1.5px;margin:0 0 14px;">How They Found Us</h2>
             <p style="margin:0;font-size:15px;line-height:1.7;">${escapeHtml(clean(heard) || 'Not provided')}</p>
