@@ -52,7 +52,7 @@ function shareMeta(name,details){
  const iv=createHmac('sha256',cardKey('iv')).update(data).digest().subarray(0,12);
  const cipher=createCipheriv('aes-256-gcm',cardKey('image'),iv);
  const id=Buffer.concat([iv,cipher.update(data,'utf8'),cipher.final(),cipher.getAuthTag()]).toString('base64url');
- const image='https://www.theweddinggoats.com/api/wedding?card='+id;
+ const image='https://www.theweddinggoats.com/api/wedding?card='+id+'&amp;v=2';
  const title=esc(name+' | The Wedding Goats'),description=esc(details||'Your wedding journey');
  return '<meta property="og:type" content="website"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+description+'"><meta property="og:image" content="'+image+'"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="'+esc(name+' · '+details)+'"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="'+title+'"><meta name="twitter:description" content="'+description+'"><meta name="twitter:image" content="'+image+'">';
 }
