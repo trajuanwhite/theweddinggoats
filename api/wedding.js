@@ -19,19 +19,11 @@ function upgradeOpen(date){
  const get=k=>Number(p.find(x=>x.type===k).value);
  return Date.parse(date+'T00:00:00Z')-Date.UTC(get('year'),get('month')-1,get('day'))>=30*86400000;
 }
-function upgradeLabel([id,,tier],current){
- if(id==='raw')return '$400 standalone · Included with The Kamori';
- if(id==='premiere')return '$250';
- if(id==='hours')return 'Estimated $250 per hour';
- if(id==='speeches')return 'Estimated $200';
- const [name,price]=collections[tier];
- return name+' upgrade +$'+(price-collections[current][1]).toLocaleString('en-US');
-}
 function personalization(r){
  const current=collections.findIndex(c=>c[0]===r.package_name);
  if(current<0)return '<p>Your collection details are being confirmed by our team.</p>';
  const chosen=(r.film_enhancements||[]).filter(x=>x!=='cinematographer'&&x!=='dance'),open=upgradeOpen(r.wedding_date);
- const options=enhancements.filter(e=>e[2]>current).map(e=>'<label class="enhance"><input type="checkbox" data-enhance="'+e[0]+'"'+(chosen.includes(e[0])?' checked':'')+(!open&&e[0]!=='raw'&&e[0]!=='premiere'?' disabled':'')+'> <span>'+esc(e[1])+' · '+esc(upgradeLabel(e,current))+' <small>'+esc(enhancementDescriptions[e[0]])+'</small></span></label>').join('');
+ const options=enhancements.filter(e=>e[2]>current).map(e=>'<label class="enhance"><input type="checkbox" data-enhance="'+e[0]+'"'+(chosen.includes(e[0])?' checked':'')+(!open&&e[0]!=='raw'&&e[0]!=='premiere'?' disabled':'')+'> <span>'+esc(e[1])+' <small>'+esc(enhancementDescriptions[e[0]])+'</small></span></label>').join('');
  const included=collectionDetails[current].groups.filter(g=>g.title==='What we cover').map(g=>'<div class="collection-group"><h4>'+esc(g.title)+'</h4><ul>'+g.items.map(item=>'<li>'+esc(item)+'</li>').join('')+'</ul></div>').join('');
  return '<section class="personalize"><p class="kicker">Your current collection</p><h3>'+esc(collections[current][0])+'</h3>'+'<div class="collection-inclusions">'+included+'<p class="small collection-delivery">60-day edit turnaround · Digital delivery</p></div>'+'<h3>Personalize your film</h3><p>Make your wedding film even more personal with optional upgrades tailored to what matters most to you.</p><p><strong>No additional charges will be applied without your approval.</strong></p><p class="small">Prices are before tax. If several selections are included in the same collection, you pay the collection difference only once.</p><p class="small">'+(open?'Collection upgrades must be requested at least 30 days before your wedding.':'The collection upgrade window has closed. Please contact us directly for any changes to coverage. The Private Premiere remains available.')+'</p>'+options+'<div id="recommend" aria-live="polite"></div><p class="small" id="enhance-state" role="status"></p><button type="button" id="save-enhancements">Save selections</button></section>';
 }
