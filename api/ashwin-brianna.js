@@ -102,7 +102,7 @@ h1{font-size:clamp(2.7rem,7vw,5.8rem);margin:.12em 0 0}
 .note h2{font-size:1.65rem;margin:0 0 .5rem}
 .signature{font-family:Georgia,serif;font-style:italic;color:var(--muted)}
 .screen{position:relative;display:grid;place-items:center;aspect-ratio:3/2;background:var(--paper2);overflow:hidden}
-.screen img{width:100%;height:100%;object-fit:cover;filter:saturate(1.17)}
+.screen img{width:100%;height:100%;object-fit:cover;filter:none}
 .screen,video{border-radius:1.25rem}
 .screen button{position:absolute}
 button{min-height:44px;font:inherit;border:1px solid var(--dark);border-radius:999px;padding:.6rem 1.15rem;cursor:pointer}
@@ -148,7 +148,9 @@ const shareMeta = `<meta property="og:type" content="website">
 <meta property="og:title" content="Ashwin + Brianna | The Wedding Goats">
 <meta property="og:description" content="Ashwin and Brianna’s wedding film screening.">
 <meta property="og:url" content="https://www.theweddinggoats.com/ashwin-brianna">
-<meta name="twitter:card" content="summary">`;
+<meta property="og:image" content="https://www.theweddinggoats.com/assets/images/ashwin-brianna-poster-corrected.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://www.theweddinggoats.com/assets/images/ashwin-brianna-poster-corrected.webp">`;
 
 const screening = `<!doctype html>
 <html lang="en">
@@ -173,8 +175,8 @@ ${styles}
   <p>Thank you for trusting us to capture your day.</p>
   <p class="signature">The Wedding Goats</p>
 </section>
-<section class="screen" id="cover" aria-label="Watch the wedding film" style="background:var(--dark);width:min(100%,120svh);margin-inline:auto"><video id="film-still" muted playsinline preload="auto" aria-hidden="true" style="width:100%;height:100%;pointer-events:none" src="https://www.dropbox.com/scl/fi/6w26bzkuq7lrcx52gug1h/Ashwin-Brianna.mp4?rlkey=63qeqilvo6p1tp44aloo00i9k&amp;raw=1"></video><button type="button" id="watch" aria-label="Play wedding film" style="z-index:2"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 3.5 20 12 7 20.5Z"/></svg></button></section>
-<section id="player" hidden aria-label="Wedding film"><video controls playsinline preload="none"></video></section>
+<section class="screen" id="cover" aria-label="Watch the wedding film" style="background:var(--dark);width:min(100%,120svh);margin-inline:auto"><img src="/assets/images/ashwin-brianna-poster-corrected.webp" alt="Ashwin and Brianna on their wedding day" fetchpriority="high"><button type="button" id="watch" aria-label="Play wedding film" style="z-index:2"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 3.5 20 12 7 20.5Z"/></svg></button></section>
+<section id="player" hidden aria-label="Wedding film"><video controls playsinline preload="none" poster="/assets/images/ashwin-brianna-poster-corrected.webp"></video></section>
   <div class="actions">
     <a href="https://www.dropbox.com/scl/fi/6w26bzkuq7lrcx52gug1h/Ashwin-Brianna.mp4?rlkey=63qeqilvo6p1tp44aloo00i9k&amp;dl=1" aria-label="Download your film" title="Download your film"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>
     <a href="https://maps.app.goo.gl/jxG4RarM5c9pqG1u7" target="_blank" rel="noopener noreferrer" title="Leave a Google review" aria-label="Leave a Google review"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M21.8 12.23c0-.71-.06-1.4-.18-2.05H12v3.87h5.5c-.24 1.25-.95 2.31-2.02 3.02v.01A6.2 6.2 0 0 1 12 18.06a6.06 6.06 0 1 1 0-12.12c1.47 0 2.79.51 3.83 1.5l2.87-2.87A9.7 9.7 0 0 0 12 2a10 10 0 1 0 0 20c5.74 0 9.8-4.04 9.8-9.77Z"/></svg></a>
@@ -198,20 +200,12 @@ ${styles}
   </aside>
 </main>
 <script>
-const still=document.getElementById('film-still');
 const player=document.querySelector('#player video');
 const cover=document.getElementById('cover');
-let started=false;
-function seekStill(){if(!started && still.duration>442){still.pause();still.currentTime=442;}}
-still.addEventListener('loadedmetadata',seekStill,{once:true});
-if(still.readyState>=1)seekStill();
 document.getElementById('watch').addEventListener('click',()=>{
-  started=true;
-  still.pause();
-  player.src=still.src;
+  player.src='https://www.dropbox.com/scl/fi/6w26bzkuq7lrcx52gug1h/Ashwin-Brianna.mp4?rlkey=63qeqilvo6p1tp44aloo00i9k&raw=1';
   cover.hidden=true;
   document.getElementById('player').hidden=false;
-  still.removeAttribute('src');still.load();
   player.play().catch(()=>{});
 });
 
