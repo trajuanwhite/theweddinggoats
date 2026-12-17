@@ -1,3 +1,4 @@
+import {editingDb} from './editing-sync.js';
 import { createHmac, createHash, timingSafeEqual, randomBytes } from 'node:crypto';
 
 const origin = 'https://www.theweddinggoats.com';
@@ -321,7 +322,18 @@ function inquirySection(rows,records){
  };
  return '<section class="client-group"><h3>Wedding inquiries · '+open.length+'</h3><p class="summary-note" style="margin:0">Prospective clients — not included in confirmed bookings or revenue.</p><div class="panel client-list" style="margin-top:0">'+(open.length?open.map(render).join(''):'<p>No open inquiries yet.</p>')+'</div>'+(closed.length?'<details class="more-details"><summary>Closed and booked inquiries ('+closed.length+')</summary><div class="panel client-list">'+closed.map(render).join('')+'</div></details>':'')+'</section>';
 }
-function dashboard(records=[],notice="",ready=false,invoices=[],inquiries=[]){const clients=defaults.map(([name,status,path,date])=>{const record=records.find(x=>x.slug===path.slice(1));return [name,record?.status||status,path,record?record.wedding_date:date,record]}).concat(records.filter(r=>!defaults.some(x=>x[2]==='/'+r.slug)).map(r=>[attr(r.couple_name||'Wedding booking'),r.status,'/'+r.slug,r.wedding_date,r]));return page('<header>'+brand+'<form method="post" action="/clients"><input type="hidden" name="action" value="logout"><button class="secondary">Sign out</button></form></header><h1>Client Dashboard</h1><p>Manage bookings, payments and wedding film delivery.</p>'+(notice?'<p class="sync-notice" role="status">'+attr(notice)+'</p>':'')+overview(clients) +clientGroups(clients,ready,invoices)+(ready?inquirySection(inquiries,records):'')+'<script>document.querySelectorAll(\'[data-edit]\').forEach(b=>b.addEventListener(\'click\',()=>{const d=document.getElementById(b.dataset.edit);const parent=d.closest(".client-expand");if(parent)parent.open=true;d.open=!d.open;if(d.open)d.scrollIntoView({block:\'nearest\'})}));document.querySelectorAll("[data-link]").forEach(b=>b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(b.dataset.link);b.setAttribute("aria-label","Link copied");b.title="Link copied"}catch{window.prompt("Copy client link",b.dataset.link)}}));</script>');}
+function dashboard(records=[],notice="",ready=false,invoices=[],inquiries=[]){const clients=defaults.map(([name,status,path,date])=>{const record=records.find(x=>x.slug===path.slice(1));return [name,record?.status||status,path,record?record.wedding_date:date,record]}).concat(records.filter(r=>!defaults.some(x=>x[2]==='/'+r.slug)).map(r=>[attr(r.couple_name||'Wedding booking'),r.status,'/'+r.slug,r.wedding_date,r]));return page('<header>'+brand+'<form method="post" action="/clients"><input type="hidden" name="action" value="logout"><button class="secondary">Sign out</button></form></header><h1>Client Dashboard</h1><p>Manage bookings, payments and wedding film delivery.</p><a class="action secondary" href="/clients?editing=1">Editing Analytics</a>'+(notice?'<p class="sync-notice" role="status">'+attr(notice)+'</p>':'')+overview(clients) +clientGroups(clients,ready,invoices)+(ready?inquirySection(inquiries,records):'')+'<script>document.querySelectorAll(\'[data-edit]\').forEach(b=>b.addEventListener(\'click\',()=>{const d=document.getElementById(b.dataset.edit);const parent=d.closest(".client-expand");if(parent)parent.open=true;d.open=!d.open;if(d.open)d.scrollIntoView({block:\'nearest\'})}));document.querySelectorAll("[data-link]").forEach(b=>b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(b.dataset.link);b.setAttribute("aria-label","Link copied");b.title="Link copied"}catch{window.prompt("Copy client link",b.dataset.link)}}));</script>');}
+
+function editingAnalyticsPage(records,totals,devices,token=''){
+ const hours=n=>{n=Math.max(0,Number(n)||0);return Math.floor(n/3600)+'h '+Math.floor(n%3600/60)+'m';};
+ const rows=records.map(r=>{const matches=totals.filter(t=>t.wedding_slug===r.slug);const sum=k=>matches.reduce((a,t)=>a+Number(t[k]||0),0);return '<article class="client"><div class="client-info"><h2>'+attr(r.couple_name||r.slug)+'</h2><p>'+attr(r.status||'')+'</p></div><div class="overview"><div><small>Active editing</small><strong>'+hours(sum('active_seconds'))+'</strong></div><div><small>Project open</small><strong>'+hours(sum('open_seconds'))+'</strong></div><div><small>Rendering</small><strong>'+hours(sum('render_seconds'))+'</strong></div></div><p class="summary-note">'+(matches.length?'Synced project records: '+matches.length:'No synced editing data yet')+'</p></article>';}).join('');
+ const deviceRows=devices.map(d=>'<div class="client"><span>'+attr(d.label)+' · '+(d.revoked_at?'Disconnected':'Connected')+'</span>'+(!d.revoked_at?'<form method="post" action="/clients"><input type="hidden" name="action" value="editing-revoke"><input type="hidden" name="id" value="'+attr(d.id)+'"><button class="secondary">Disconnect</button></form>':'')+'</div>').join('');
+ return page('<header>'+brand+'<a class="action secondary" href="/clients">Client Dashboard</a></header><h1>Editing Analytics</h1><p>Private post-production totals from your paired Mac.</p>'+(token?'<section class="panel"><h2>Device pairing token</h2><p>Copy this token into your tracker. It is shown only once. Keep it private.</p><input readonly value="'+attr(token)+'" aria-label="Pairing token"></section>':'')+'<section class="panel"><h2>Tracker devices</h2>'+deviceRows+'<form method="post" action="/clients"><input type="hidden" name="action" value="editing-pair"><label>Device name<input name="label" maxlength="100" required value="Editing Mac"></label><button>Generate pairing token</button></form></section><section class="panel"><h2>Wedding editing totals</h2>'+rows+'</section>');
+}
+async function loadEditingAnalytics(token=''){
+ const [records,totals,devices]=await Promise.all([directoryRequest(),editingDb('twg_editing_totals?select=device_id,project_id,wedding_slug,active_seconds,open_seconds,render_seconds'),editingDb('twg_editing_devices?select=id,label,revoked_at&order=created_at.desc')]);return editingAnalyticsPage(records,totals,devices,token);
+}
+
 export default async function handler(req,res){
   res.setHeader('Cache-Control','private, no-store, max-age=0');
   res.setHeader('X-Robots-Tag','noindex, nofollow, noarchive');
@@ -337,6 +349,7 @@ export default async function handler(req,res){
   if(req.method==='GET'||req.method==='HEAD'){
     if(req.headers.host==='theweddinggoats.vercel.app')return res.redirect(302,origin+'/clients');
     if(!authenticated(req,key))return res.status(200).send(login());
+    if(req.query?.editing==='1'){try{return res.status(200).send(await loadEditingAnalytics());}catch{return res.status(503).send(page('<h1>Editing Analytics</h1><p>Analytics storage is unavailable. <a href="/clients">Back to dashboard</a></p>'));}}
     if(req.query?.timeline){const slug=req.query.timeline;if(typeof slug!=='string'||!/^[a-z0-9][a-z0-9-]{1,100}$/.test(slug))return res.status(400).end();try{const [r]=await directoryRequest('GET',slug);if(!r?.timeline_pdf)return res.status(404).end();res.setHeader('Content-Type','application/pdf');res.setHeader('Content-Disposition','attachment; filename="wedding-timeline.pdf"');return res.status(200).send(Buffer.from(r.timeline_pdf,'base64'));}catch{return res.status(503).end();}}
     try{return res.status(200).send(dashboard(await directoryRequest(),req.query?.saved==='1'?'Changes saved.':'',true,[],await inquiryDb('?select=id,couple_name,email,phone,wedding_date,venue,package_name,vision,planner,referral,risk_score,status,created_at&order=created_at.desc&limit=500').catch(()=>null)));}catch{return res.status(200).send(dashboard([],'Client editing is unavailable until secure database access is configured.',false));}
   }
@@ -344,6 +357,20 @@ export default async function handler(req,res){
   if(req.headers.origin!==origin)return res.status(403).end();
   const params=typeof req.body==='string'?new URLSearchParams(req.body):null;
   const form=params?{...Object.fromEntries(params),extra_ids:params.getAll('extra_ids')}:req.body;
+  if(form?.action==='editing-pair'||form?.action==='editing-revoke'){
+    if(!authenticated(req,key))return res.status(403).end();
+    try{
+      if(form.action==='editing-pair'){
+        if(typeof form.label!=='string'||!form.label.trim()||form.label.trim().length>100)return res.status(400).end();
+        const token=randomBytes(32).toString('hex');
+        await editingDb('twg_editing_devices','POST',{label:form.label.trim(),token_hash:createHash('sha256').update(token).digest('hex')},'return=minimal');
+        return res.status(200).send(await loadEditingAnalytics(token));
+      }
+      if(typeof form.id!=='string'||!/^[a-f0-9-]{36}$/.test(form.id))return res.status(400).end();
+      await editingDb('twg_editing_devices?id=eq.'+encodeURIComponent(form.id),'PATCH',{revoked_at:new Date().toISOString()},'return=minimal');
+      return res.redirect(303,'/clients?editing=1');
+    }catch{return res.status(503).send(page('<h1>Editing Analytics</h1><p>Device operation failed. <a href="/clients?editing=1">Return to analytics</a></p>'));}
+  }
   if(form?.action==='production-notes'){
  if(!authenticated(req,key))return res.status(403).end();
  if(typeof form.slug!=='string'||!/^[a-z0-9][a-z0-9-]{1,100}$/.test(form.slug)||typeof form.notes!=='string'||form.notes.length>20000)return res.status(400).end();
