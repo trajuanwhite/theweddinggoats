@@ -128,6 +128,8 @@ video{width:min(100%,120svh);aspect-ratio:3/2;display:block;margin-inline:auto;o
 .review-invite a{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.34em}
 .review-invite a:hover{text-decoration-thickness:2px}
 .review-invite a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.tip-panel:not(:has(details[open])){display:none}
+.tip-panel summary{display:none!important}
 .tip summary{cursor:pointer;display:list-item;width:max-content;margin-inline:auto;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.34em}
 .tip form{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.65rem;margin-top:1rem}
 .tip input{width:6.5rem;min-height:44px;padding:.55rem;border:1px solid var(--line);border-radius:.35rem;background:#fffdf9;color:var(--ink);font:inherit}
@@ -189,8 +191,7 @@ ${styles}
   </div>
   <p role="status" id="share-status"></p>
 
-  <aside class="review-invite" aria-label="Optional tip">
-    <p>If you’d like to leave a tip, it’s entirely optional, and we sincerely appreciate it.</p>
+  <aside class="review-invite tip-panel" aria-label="Optional tip">
     <details id="tip-form" class="tip"TIP_OPEN>
       <summary>Leave a Tip</summary>
       <form method="post" action="/ashwin-brianna">
