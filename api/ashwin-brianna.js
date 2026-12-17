@@ -103,6 +103,10 @@ h1{font-size:clamp(2.7rem,7vw,5.8rem);margin:.12em 0 0}
 .signature{font-family:Georgia,serif;font-style:italic;color:var(--muted)}
 .screen{position:relative;display:grid;place-items:center;aspect-ratio:3/2;background:var(--paper2);overflow:hidden}
 .screen img{width:100%;height:100%;object-fit:cover;filter:none}
+
+.screen .clip-preview{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none;border-radius:0}
+.screen .clip-preview.visible{opacity:1}
+.screen .preview-toggle{z-index:3;bottom:8px;right:8px;min-width:44px;width:auto;height:44px;padding:0 9px;font-size:.65rem;letter-spacing:.08em;text-transform:uppercase;text-shadow:0 1px 4px #000}
 .screen,video{border-radius:1.25rem}
 .screen button{position:absolute}
 button{min-height:44px;font:inherit;border:1px solid var(--dark);border-radius:999px;padding:.6rem 1.15rem;cursor:pointer}
@@ -175,7 +179,7 @@ ${styles}
   <p>Thank you for trusting us to capture your day.</p>
   <p class="signature">The Wedding Goats</p>
 </section>
-<section class="screen" id="cover" aria-label="Watch the wedding film" style="background:var(--dark);width:min(100%,120svh);margin-inline:auto"><img src="/assets/images/ashwin-brianna-poster-corrected.webp" alt="Ashwin and Brianna on their wedding day" fetchpriority="high"><button type="button" id="watch" aria-label="Play wedding film" style="z-index:2"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 3.5 20 12 7 20.5Z"/></svg></button></section>
+<section class="screen" id="cover" aria-label="Watch the wedding film" style="background:var(--dark);width:min(100%,120svh);margin-inline:auto"><img src="/assets/images/ashwin-brianna-poster-corrected.webp" alt="Ashwin and Brianna on their wedding day" fetchpriority="high"><video class="clip-preview" muted playsinline preload="none" aria-hidden="true"></video><video class="clip-preview" muted playsinline preload="none" aria-hidden="true"></video><button type="button" id="watch" aria-label="Play wedding film" style="z-index:2"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 3.5 20 12 7 20.5Z"/></svg></button><button class="preview-toggle" id="preview-toggle" type="button" hidden>Pause preview</button></section>
 <section id="player" hidden aria-label="Wedding film"><video controls playsinline preload="none" poster="/assets/images/ashwin-brianna-poster-corrected.webp"></video></section>
   <div class="actions">
     <a href="https://www.dropbox.com/scl/fi/6w26bzkuq7lrcx52gug1h/Ashwin-Brianna.mp4?rlkey=63qeqilvo6p1tp44aloo00i9k&amp;dl=1" aria-label="Download your film" title="Download your film"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>
@@ -202,8 +206,27 @@ ${styles}
 <script>
 const player=document.querySelector('#player video');
 const cover=document.getElementById('cover');
+const filmUrl='https://www.dropbox.com/scl/fi/6w26bzkuq7lrcx52gug1h/Ashwin-Brianna.mp4?rlkey=63qeqilvo6p1tp44aloo00i9k&raw=1';
+const videos=[...cover.querySelectorAll('.clip-preview')];
+const toggle=document.getElementById('preview-toggle');
+let front=null,prepared=null,active=false,paused=false,failed=false,visible=true,generation=0,last=-1,timer=0,clipStart=0,opened=false;
+for(const v of videos){v.muted=true;v.defaultMuted=true;v.playsInline=true;}
+function stop(){active=false;generation++;clearTimeout(timer);front=null;prepared=null;for(const v of videos){v.pause();v.classList.remove('visible');v.removeAttribute('src');v.load();}}
+function wait(v,events,test,timeout=20000){return new Promise((resolve,reject)=>{let t;const clean=()=>{clearTimeout(t);for(const e of events)v.removeEventListener(e,check);v.removeEventListener('error',bad);};const bad=()=>{clean();reject(Error('Preview unavailable'));};const check=()=>{if(test()){clean();resolve();}};for(const e of events)v.addEventListener(e,check);v.addEventListener('error',bad);t=setTimeout(bad,timeout);check();});}
+function pick(d){const min=Math.min(15,d*.08),max=Math.max(min,d-20);let t=min+Math.random()*(max-min);for(let i=0;i<8&&Math.abs(t-last)<Math.min(20,d/4);i++)t=min+Math.random()*(max-min);last=t;return t;}
+async function prepare(v,g){if(!v.getAttribute('src')){v.preload='auto';v.src=filmUrl;v.load();}await wait(v,['loadedmetadata','durationchange'],()=>Number.isFinite(v.duration)&&v.duration>=25);if(g!==generation)return null;v.pause();const target=pick(v.duration);v.currentTime=target;await wait(v,['seeked','canplay','progress','loadeddata'],()=>!v.seeking&&v.readyState>=3&&Math.abs(v.currentTime-target)<.4);return g===generation?v:null;}
+function frame(v){return new Promise(resolve=>{let done=false;const finish=()=>{if(!done){done=true;clearTimeout(t);resolve();}};const t=setTimeout(finish,300);if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(finish);else requestAnimationFrame(()=>requestAnimationFrame(finish));});}
+async function show(v,g){if(!v||g!==generation||!active)return;await v.play();await frame(v);if(g!==generation||!active){v.pause();return;}const old=front;v.classList.add('visible');if(old&&old!==v){old.classList.remove('visible');old.pause();}front=v;clipStart=v.currentTime;toggle.hidden=false;const spare=videos.find(x=>x!==v);prepared=prepare(spare,g).catch(()=>null);clearTimeout(timer);timer=setTimeout(()=>advance(g),200);}
+async function advance(g){if(g!==generation||!active||!front)return;if(front.currentTime-clipStart<5&&!front.ended){timer=setTimeout(()=>advance(g),150);return;}front.pause();const next=await prepared;if(g!==generation||!active)return;if(next){try{await show(next,g);return;}catch{}}const spare=videos.find(x=>x!==front);prepared=prepare(spare,g).catch(()=>null);timer=setTimeout(()=>advance(g),500);}
+async function startPreview(){active=true;const g=++generation;try{const v=await prepare(videos[0],g);await show(v,g);}catch{if(g===generation){failed=true;toggle.hidden=true;stop();}}}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.connection?.saveData;
+function sync(){const should=!opened&&!reduced&&!paused&&!failed&&visible&&!document.hidden;if(!should){if(active)stop();return;}if(!active)startPreview();}
+toggle.onclick=()=>{paused=!paused;toggle.textContent=paused?'Play preview':'Pause preview';sync();};
+if('IntersectionObserver'in window){new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync();},{threshold:.25}).observe(cover);}else sync();
+document.addEventListener('visibilitychange',sync);
 document.getElementById('watch').addEventListener('click',()=>{
-  player.src='https://www.dropbox.com/scl/fi/6w26bzkuq7lrcx52gug1h/Ashwin-Brianna.mp4?rlkey=63qeqilvo6p1tp44aloo00i9k&raw=1';
+  opened=true;stop();
+  player.src=filmUrl;
   cover.hidden=true;
   document.getElementById('player').hidden=false;
   player.play().catch(()=>{});
