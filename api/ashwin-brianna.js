@@ -173,7 +173,8 @@ ${styles}
   <p>Thank you for trusting us to capture your day.</p>
   <p class="signature">The Wedding Goats</p>
 </section>
-<section id="player" aria-label="Wedding film"><video controls playsinline preload="metadata" src="https://www.dropbox.com/scl/fi/6w26bzkuq7lrcx52gug1h/Ashwin-Brianna.mp4?rlkey=63qeqilvo6p1tp44aloo00i9k&amp;raw=1"></video></section>
+<section class="screen" id="cover" aria-label="Watch the wedding film" style="background:var(--dark);width:min(100%,120svh);margin-inline:auto"><video id="film-still" muted playsinline preload="auto" aria-hidden="true" style="width:100%;height:100%;pointer-events:none" src="https://www.dropbox.com/scl/fi/6w26bzkuq7lrcx52gug1h/Ashwin-Brianna.mp4?rlkey=63qeqilvo6p1tp44aloo00i9k&amp;raw=1"></video><button type="button" id="watch" aria-label="Play wedding film" style="z-index:2"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 3.5 20 12 7 20.5Z"/></svg></button></section>
+<section id="player" hidden aria-label="Wedding film"><video controls playsinline preload="none"></video></section>
   <div class="actions">
     <a href="https://www.dropbox.com/scl/fi/6w26bzkuq7lrcx52gug1h/Ashwin-Brianna.mp4?rlkey=63qeqilvo6p1tp44aloo00i9k&amp;dl=1" aria-label="Download your film" title="Download your film"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>
     <a href="https://maps.app.goo.gl/jxG4RarM5c9pqG1u7" target="_blank" rel="noopener noreferrer" title="Leave a Google review" aria-label="Leave a Google review"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M21.8 12.23c0-.71-.06-1.4-.18-2.05H12v3.87h5.5c-.24 1.25-.95 2.31-2.02 3.02v.01A6.2 6.2 0 0 1 12 18.06a6.06 6.06 0 1 1 0-12.12c1.47 0 2.79.51 3.83 1.5l2.87-2.87A9.7 9.7 0 0 0 12 2a10 10 0 1 0 0 20c5.74 0 9.8-4.04 9.8-9.77Z"/></svg></a>
@@ -197,6 +198,23 @@ ${styles}
   </aside>
 </main>
 <script>
+const still=document.getElementById('film-still');
+const player=document.querySelector('#player video');
+const cover=document.getElementById('cover');
+let started=false;
+function seekStill(){if(!started && still.duration>442){still.pause();still.currentTime=442;}}
+still.addEventListener('loadedmetadata',seekStill,{once:true});
+if(still.readyState>=1)seekStill();
+document.getElementById('watch').addEventListener('click',()=>{
+  started=true;
+  still.pause();
+  player.src=still.src;
+  cover.hidden=true;
+  document.getElementById('player').hidden=false;
+  still.removeAttribute('src');still.load();
+  player.play().catch(()=>{});
+});
+
 document.getElementById('open-tip').onclick=()=>{
   const tip=document.getElementById('tip-form');
   tip.open=true;
