@@ -42,7 +42,27 @@ function timeline(status,date,record){
 const icons={view:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',copy:'<path d="M12 15V3m-4 4 4-4 4 4M7 10H5v11h14V10h-2"/>',email:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/>',phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2A18 18 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.6 3a2 2 0 0 1-.6 2l-1.3 1.2a14 14 0 0 0 6.3 6.3l1.2-1.3a2 2 0 0 1 2-.6l3 .6a2 2 0 0 1 1.7 2Z"/>',text:'<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H3l2.4-4.1A8.5 8.5 0 1 1 21 11.5Z"/>'};
 const svg=name=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';
 const attr=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+// Premiere host links are stored only in the private client directory.
+function premierePath(value,slug){
+  if(typeof value!=='string'||value.length>500||!/^[a-z0-9][a-z0-9-]{1,100}$/.test(slug))return '';
+  try{
+    const u=new URL(value.trim(),origin),uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+    if(u.origin!==origin||u.username||u.password||u.search||u.pathname!=='/'+slug+'-premiere.html')return '';
+    const params=new URLSearchParams(u.hash.slice(1)),room=params.get('room'),host=params.get('host');
+    if(!uuid.test(room||'')||!host||host.length!==72||!uuid.test(host.slice(0,36))||!uuid.test(host.slice(36)))return '';
+    return u.pathname+'#'+new URLSearchParams({room,host}).toString();
+  }catch{return '';}
+}
+async function verifyPremierePath(value,slug){
+  const path=premierePath(value,slug);
+  if(!path)return '';
+  const params=new URLSearchParams(path.split('#')[1]),room=params.get('room'),host=params.get('host');
+  const rows=await editingDb('twg_premiere_test_rooms?select=id&id=eq.'+encodeURIComponent(room)+'&host_hash=eq.'+createHash('sha256').update(host).digest('hex'));
+  return rows?.length===1?path:'';
+}
 function contactActions(path,record,ready){
+  const premiere=ready?premierePath(record?.premiere_host_url,path.slice(1)):'';
+  const premiereAction=premiere?'<a class="quick premiere-quick" style="color:#967542" href="'+attr(premiere)+'" title="Private Premiere" aria-label="Open Private Premiere management" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="m10 8 5 2.5-5 2.5V8ZM8 21h8m-4-4v4"/></svg></a>':'';
   const pagePath=record?.page_token?'/wedding/'+encodeURIComponent(record.page_token):path;
   const id=path.slice(1).replaceAll('-','_').toUpperCase();
   const email=record?.contact_email || record?.email || (process.env['CLIENT_'+id+'_EMAIL']||'');
@@ -51,7 +71,7 @@ function contactActions(path,record,ready){
   const number=phone.replace(/[^+\d]/g,'');
   const validPhone=/^\+?\d{10,15}$/.test(number);
   const link=(kind,label,href)=>href?'<a class="quick" title="'+attr(label+' · '+(kind==='email'?email:phone))+'" aria-label="'+attr(label+' '+(kind==='email'?email:phone))+'" href="'+attr(href)+'">'+svg(kind)+'</a>':'<button class="quick" disabled title="'+label+' not recorded" aria-label="'+label+' not recorded">'+svg(kind)+'</button>';
-  return '<div class="actions quick-actions"><a class="quick" title="View page" aria-label="View page" href="'+pagePath+'" target="_blank" rel="noopener noreferrer">'+svg('view')+'</a><button class="quick" type="button" title="Copy link" aria-label="Copy link" data-link="'+origin+pagePath+'">'+svg('copy')+'</button>'+link('email','Email',validEmail?'mailto:'+email:'')+link('phone','Call',validPhone?'tel:'+number:'')+link('text','Text',validPhone?'sms:'+number:'')+(ready?'<a class="quick" title="Editing analytics" aria-label="Editing analytics" href="/clients?editing=1&amp;wedding='+encodeURIComponent(path.slice(1))+'"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16M8 16v-5m4 5V7m4 9v-8m4 8V4"/></svg></a>':'')+(ready?'<button class="quick" type="button" title="Edit client" aria-label="Edit client" data-edit="edit-'+path.slice(1)+'"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m15 4 5 5M4 20l5-1L21 7l-5-5L4 14Z"/></svg></button>':'')+'</div>';
+  return '<div class="actions quick-actions"><a class="quick" title="View page" aria-label="View page" href="'+pagePath+'" target="_blank" rel="noopener noreferrer">'+svg('view')+'</a>'+premiereAction+'<button class="quick" type="button" title="Copy link" aria-label="Copy link" data-link="'+origin+pagePath+'">'+svg('copy')+'</button>'+link('email','Email',validEmail?'mailto:'+email:'')+link('phone','Call',validPhone?'tel:'+number:'')+link('text','Text',validPhone?'sms:'+number:'')+(ready?'<a class="quick" title="Editing analytics" aria-label="Editing analytics" href="/clients?editing=1&amp;wedding='+encodeURIComponent(path.slice(1))+'"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16M8 16v-5m4 5V7m4 9v-8m4 8V4"/></svg></a>':'')+(ready?'<button class="quick" type="button" title="Edit client" aria-label="Edit client" data-edit="edit-'+path.slice(1)+'"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m15 4 5 5M4 20l5-1L21 7l-5-5L4 14Z"/></svg></button>':'')+'</div>';
 }
 const defaults=[['Amberlee &amp; Austin','Delivered','/austin-amberlee',null],['Ashwin &amp; Brianna','In Progress','/ashwin-brianna','2026-10-10'],['Carleigh &amp; Chance','In Progress','/carleigh-chance','2026-10-24']];
 const dbKey=()=>process.env.CLIENT_PORTAL_DB_KEY || '';
@@ -60,7 +80,7 @@ async function directoryRequest(method='GET',slug='',data){
   if(!secret)throw Error('Database connection not configured');
   const headers={apikey:secret,'Content-Type':'application/json',Prefer:'return=minimal'};
   if(secret.startsWith('eyJ'))headers.Authorization='Bearer '+secret;
-  const url='https://jjzjqjvdnaeuftptvmyw.supabase.co/rest/v1/twg_client_directory'+(slug?'?slug=eq.'+encodeURIComponent(slug):'?select=slug,email,phone,wedding_date,status,package_name,venue,addons,contract_cents,paid_cents,payment_due_date,invoice_url,square_booking_payment_id,square_synced_at,square_receipt_url,square_invoice_id,square_extra_invoice_ids,recorded_tip_cents,booking_id,couple_name,page_token,production_notes,contact_email,planning_token,vision_story,vision_style,vision_moments,vision_people,vision_details,vision_extra,final_details,delivery_extension_days,film_enhancements,coordinator_requested,coordinator_notes,coordinator_submitted_at,timeline_name,timeline_uploaded_at');
+  const url='https://jjzjqjvdnaeuftptvmyw.supabase.co/rest/v1/twg_client_directory'+(slug?'?slug=eq.'+encodeURIComponent(slug):'?select=slug,email,phone,wedding_date,status,package_name,venue,addons,contract_cents,paid_cents,payment_due_date,invoice_url,square_booking_payment_id,square_synced_at,square_receipt_url,square_invoice_id,square_extra_invoice_ids,recorded_tip_cents,booking_id,couple_name,page_token,production_notes,contact_email,planning_token,vision_story,vision_style,vision_moments,vision_people,vision_details,vision_extra,final_details,delivery_extension_days,film_enhancements,coordinator_requested,coordinator_notes,coordinator_submitted_at,timeline_name,timeline_uploaded_at,premiere_host_url');
   const response=await fetch(url,{method,headers,body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(5000)});
   if(!response.ok)throw Error('Database request failed');
   return method==='GET'?await response.json():null;
@@ -227,7 +247,7 @@ function bookingData(form){
 }
 function editor(path,status,date,record){
   const id=path.slice(1),email=record?.email||'',phone=record?.phone||'';
-  return '<details class="editor" id="edit-'+id+'"><summary> Edit client details</summary><form method="post" action="/clients"><input type="hidden" name="action" value="edit"><input type="hidden" name="slug" value="'+id+'"><label>Booking email<input name="email" type="email" maxlength="254" value="'+attr(email)+'"></label><label>Preferred contact email (optional)<input name="contact_email" type="email" maxlength="254" value="'+attr(record?.contact_email||'')+'"></label><label>Phone<input name="phone" type="tel" maxlength="32" value="'+attr(phone)+'"></label><label>Wedding date<input name="date" type="date" value="'+attr(date||'')+'"></label><label>Delivery status<select name="status">'+['Upcoming','In Progress','Delivered'].map(x=>'<option'+(x===status?' selected':'')+'>'+x+'</option>').join('')+'</select></label>'+bookingFields(record)+'<button>Save changes</button></form></details>';
+  return '<details class="editor" id="edit-'+id+'"><summary> Edit client details</summary><form method="post" action="/clients"><input type="hidden" name="action" value="edit"><input type="hidden" name="slug" value="'+id+'"><label>Booking email<input name="email" type="email" maxlength="254" value="'+attr(email)+'"></label><label>Preferred contact email (optional)<input name="contact_email" type="email" maxlength="254" value="'+attr(record?.contact_email||'')+'"></label><label>Phone<input name="phone" type="tel" maxlength="32" value="'+attr(phone)+'"></label><label>Wedding date<input name="date" type="date" value="'+attr(date||'')+'"></label><label>Delivery status<select name="status">'+['Upcoming','In Progress','Delivered'].map(x=>'<option'+(x===status?' selected':'')+'>'+x+'</option>').join('')+'</select></label>'+bookingFields(record)+'<label>Private Premiere host link (optional)<input name="premiere_host_url" type="text" maxlength="500" autocomplete="off" value="'+attr(record?.premiere_host_url?origin+record.premiere_host_url:'')+'" placeholder="Paste the private host management link"></label><p class="summary-note">Link an already-created premiere to show its shortcut. Leave blank to hide the icon.</p><button>Save changes</button></form></details>';
 }
 
 function compactSummary(status,date,record){
@@ -539,7 +559,17 @@ export default async function handler(req,res){
     if(typeof contact_email!=='string'||contact_email.length>254||(contact_email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact_email)))return res.status(400).send(page('<p>Invalid contact email. <a href="/clients">Return to dashboard</a></p>'));
     if(typeof slug!=='string'||!/^[a-z0-9][a-z0-9-]{1,100}$/.test(slug)||typeof email!=='string'||email.length>254||(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))||typeof phone!=='string'||phone.length>32||(phone&&!/^\+?[\d ().-]{10,32}$/.test(phone))||typeof date!=='string'||(date&&(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date))||!['Upcoming','In Progress','Delivered'].includes(status))return res.status(400).send(page('<p>Invalid client details. <a href="/clients">Return to dashboard</a></p>'));
     let booking;try{booking=bookingData(form)}catch{return res.status(400).send(page('<p>Invalid booking details. <a href="/clients">Return to dashboard</a></p>'));}
-    try{await directoryRequest('PATCH',slug,{...booking,email:email.trim(),contact_email:contact_email.trim()||null,phone:phone.trim(),wedding_date:date||null,status,updated_at:new Date().toISOString()});return res.redirect(303,'/clients?saved=1');}catch{return res.status(503).send(page('<p>Changes were not saved. Database unavailable. <a href="/clients">Return to dashboard</a></p>'));}
+    let premiereUpdate={};
+    if(form.premiere_host_url!==undefined){
+      const value=form.premiere_host_url;
+      if(typeof value!=='string'||value.length>500)return res.status(400).send(page('<p>Invalid Private Premiere host link. <a href="/clients">Return to dashboard</a></p>'));
+      if(!value.trim())premiereUpdate={premiere_host_url:null};
+      else{
+        try{const link=await verifyPremierePath(value,slug);if(!link)return res.status(400).send(page('<p>Use the existing Private Premiere host link for this couple. <a href="/clients">Return to dashboard</a></p>'));premiereUpdate={premiere_host_url:link};}
+        catch{return res.status(503).send(page('<p>Premiere verification unavailable. <a href="/clients">Return to dashboard</a></p>'));}
+      }
+    }
+    try{await directoryRequest('PATCH',slug,{...booking,...premiereUpdate,email:email.trim(),contact_email:contact_email.trim()||null,phone:phone.trim(),wedding_date:date||null,status,updated_at:new Date().toISOString()});return res.redirect(303,'/clients?saved=1');}catch{return res.status(503).send(page('<p>Changes were not saved. Database unavailable. <a href="/clients">Return to dashboard</a></p>'));}
   }
   if(form?.action==='logout'){res.setHeader('Set-Cookie',cookie('',0));return res.redirect(303,'/clients');}
   if(typeof form?.password!=='string'||form.password.length>256||!equal(form.password,password)){
