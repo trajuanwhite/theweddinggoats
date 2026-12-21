@@ -40,6 +40,13 @@
   object-fit:cover;object-position:center;
  }
 }
+
+/* Touch devices use one continuously visible inline decoder instead of two
+   overlapping, independently seeking video streams. Keep the poster until playback. */
+.featured.mobile-preview>video.preview-stream{opacity:1;z-index:0}
+.featured.mobile-preview>img,.featured.mobile-preview>.ceremony-still{z-index:1}
+.featured.mobile-preview.preview-playing>video.preview-stream{z-index:1}
+.featured.mobile-preview.preview-playing>img,.featured.mobile-preview.preview-playing>.ceremony-still{z-index:0}
 .featured:after{z-index:2}
 .motion{position:absolute;right:20px;bottom:16px;z-index:6;color:white;padding:0 8px}
 .overlay{right:116px}
@@ -111,6 +118,110 @@ for(const card of cards){
  motion.className='motion';motion.textContent='Pause preview';motion.hidden=true;card.append(motion);
  let paused=false;
  motion.onclick=()=>{paused=!paused;motion.textContent=paused?'Play preview':'Pause preview';sync()};
+
+ const mobile=matchMedia('(pointer: coarse), (max-width: 650px)').matches;
+ if(mobile){
+  card.classList.add('mobile-preview');
+  first.classList.add('preview-stream');
+  first.defaultMuted=true;
+  first.muted=true;
+  first.playsInline=true;
+  first.setAttribute('muted','');
+  first.setAttribute('playsinline','');
+  first.setAttribute('webkit-playsinline','');
+  first.preload='auto';
+  let running=false,blocked=false,visible=!card.hidden,wasEligible=false,token=0,timer=0,last=-1,clipStart=0,lastTime=0,lastProgress=0;
+  const eligible=()=>!card.hidden&&visible&&!document.hidden&&!modal.classList.contains('open');
+  function stopMobile(){
+   running=false;token++;clearTimeout(timer);
+   first.pause();first.removeAttribute('autoplay');first.removeAttribute('src');first.load();
+   first.classList.remove('visible');card.classList.remove('preview-playing');
+  }
+  function failMobile(g){
+   if(g!==token)return;
+   stopMobile();blocked=true;motion.hidden=false;motion.textContent='Play preview';
+  }
+  function waitMobile(events,test,g,timeout=18000){
+   return new Promise((resolve,reject)=>{
+    let timeoutId;
+    const cleanup=()=>{clearTimeout(timeoutId);events.forEach(event=>first.removeEventListener(event,check));first.removeEventListener('error',bad);};
+    const bad=()=>{cleanup();reject(Error('Preview unavailable'));};
+    const check=()=>{if(g!==token){bad();return;}if(test()){cleanup();resolve();}};
+    events.forEach(event=>first.addEventListener(event,check));first.addEventListener('error',bad);
+    timeoutId=setTimeout(bad,timeout);check();
+   });
+  }
+  async function playMobile(g){
+   // Invoke play immediately, including inside a manual retry's tap gesture.
+   const play=first.play();
+   if(play&&play.then){
+    let timeoutId;
+    try{await Promise.race([play,new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(Error('Playback timed out')),18000);})]);}
+    finally{clearTimeout(timeoutId);}
+   }
+   if(g!==token)throw Error('Preview cancelled');
+  }
+  async function seekMobile(g){
+   const d=first.duration;
+   if(!Number.isFinite(d)||d<12)return;
+   const min=Math.min(12,d*.08),max=Math.max(min,d-12);
+   let target=min+Math.random()*(max-min);
+   for(let i=0;i<6&&Math.abs(target-last)<Math.min(15,d/4);i++)target=min+Math.random()*(max-min);
+   last=target;first.currentTime=target;
+   await waitMobile(['seeked','canplay','loadeddata','progress','timeupdate'],()=>!first.seeking&&first.readyState>=2&&Math.abs(first.currentTime-target)<2,g);
+   if(first.paused)await playMobile(g);
+  }
+  function resetClip(){
+   clipStart=lastTime=first.currentTime;lastProgress=Date.now();
+  }
+  async function tickMobile(g){
+   if(g!==token||!running)return;
+   const t=first.currentTime;
+   if(Math.abs(t-lastTime)>.03){lastTime=t;lastProgress=Date.now();}
+   if(Date.now()-lastProgress>20000){failMobile(g);return;}
+   if(t-clipStart>=5||first.ended){
+    try{await seekMobile(g);if(g!==token||!running)return;resetClip();}
+    catch{failMobile(g);return;}
+   }
+   timer=setTimeout(()=>tickMobile(g),200);
+  }
+  async function startMobile(){
+   if(running||!eligible())return;
+   running=true;blocked=false;motion.hidden=true;
+   const g=++token;
+   try{
+    first.muted=true;first.setAttribute('autoplay','');
+    first.src=trigger.dataset.video;first.load();
+    await playMobile(g);
+    await waitMobile(['loadedmetadata','durationchange','loadeddata','canplay'],()=>first.readyState>=2&&Number.isFinite(first.duration),g);
+    await seekMobile(g);
+    if(g!==token||!running)return;
+    first.classList.add('visible');card.classList.add('preview-playing');
+    motion.hidden=false;motion.textContent='Pause preview';
+    resetClip();timer=setTimeout(()=>tickMobile(g),200);
+   }catch{failMobile(g);}
+  }
+  function syncMobile(){
+   const now=eligible();
+   if(!now){if(running)stopMobile();if(wasEligible)blocked=false;wasEligible=false;return;}
+   wasEligible=true;
+   if(!paused&&!blocked&&!running)startMobile();
+  }
+  motion.onclick=()=>{
+   if(running){paused=true;stopMobile();motion.textContent='Play preview';motion.hidden=false;}
+   else{paused=false;blocked=false;startMobile();}
+  };
+  new MutationObserver(syncMobile).observe(card,{attributes:true,attributeFilter:['hidden']});
+  if('IntersectionObserver'in window){
+   visible=false;
+   new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;syncMobile();},{threshold:.25}).observe(card);
+  }
+  document.addEventListener('visibilitychange',syncMobile);
+  new MutationObserver(syncMobile).observe(modal,{attributes:true,attributeFilter:['class']});
+  trigger.addEventListener('click',stopMobile);
+  syncMobile();
+  continue;
+ }
  const second=first.cloneNode(false);card.insertBefore(second,first.nextSibling);const videos=[first,second];let front=null,prepared=null,active=false,visible=!card.hidden,failed=false,generation=0,last=-1,timer=0,clipStart=0;
 for(const v of videos){v.muted=true;v.defaultMuted=true;v.playsInline=true;v.preload='auto';}
 function stop(){active=false;generation++;clearTimeout(timer);front=null;prepared=null;for(const v of videos){v.pause();v.classList.remove('visible');v.removeAttribute('src');v.load();}}
