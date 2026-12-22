@@ -1,0 +1,69 @@
+.studio{width:min(1150px,91%);margin:clamp(32px,5vw,74px) auto 90px;display:grid;grid-template-columns:1.08fr 1fr;gap:42px 7%;align-items:start;grid-template-areas:"names sign" "ideas sign"}
+.studio>*{min-width:0;scroll-margin-top:20px}
+#names{grid-area:names}#proof{grid-area:sign;position:sticky;top:15px}#ideas{grid-area:ideas}
+.studio h1{font-size:clamp(62px,6.9vw,100px);line-height:.96;letter-spacing:-.04em}
+.studio h1 em{font:400 1.04em/.95 'Great Vibes',cursive;color:#934530;letter-spacing:0}
+.studio h2{font-size:clamp(36px,4vw,54px)}
+.studio p{font-size:16px;line-height:1.65;color:#60594f;margin:20px 0 24px;max-width:490px}
+.studio .note{font-size:13px;margin:14px 0}
+.studio [hidden]{display:none!important}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:17px}
+.studio label,dialog label{display:block;font-size:13px;font-weight:500;min-width:0}
+.studio input,dialog textarea{display:block;border:1px solid #ccc2b3;border-radius:3px;background:#fffdf9;width:100%;min-width:0;padding:13px 12px;font:400 16px 'DM Sans',sans-serif;margin-top:6px;color:var(--ink)}
+.studio input::placeholder{color:#928b80}
+.studio button,dialog button,#download{font:500 14px 'DM Sans',sans-serif;cursor:pointer;background:none;border:0;padding:0;color:var(--ink);min-height:44px}
+.studio .solid,dialog .solid,.studio .outline{background:var(--dark);color:white;padding:12px 18px;border-radius:3px;border:1px solid var(--dark)}
+.studio .solid:hover,.studio .outline:hover{background:#794333;color:white}
+.studio .outline{background:none;color:var(--ink);border-color:#bdb3a5}
+.studio .wide{width:100%;display:flex;justify-content:space-between;align-items:center;padding:13px 21px;font-size:16px}
+.wide span{font-size:22px}
+.row{display:flex;gap:10px;justify-content:space-between;align-items:center}
+.under{margin-top:6px}
+.studio .text,#download{font-size:13px;text-decoration:underline;text-underline-offset:4px}
+#download{display:flex;align-items:center}
+.studio :focus-visible,dialog :focus-visible{outline:2px solid #95452f;outline-offset:3px}
+.backdrop{background:linear-gradient(#1d1a1580,#21190e73),url(/assets/images/austin-amberlee-vows-hd.webp) center/cover,#65594c;padding:10% 13%;display:grid;justify-items:center;align-items:center}
+#sign{display:block;max-width:100%;width:auto;height:auto;max-height: min(56vh,530px);box-shadow:0 12px 35px #1a110e66;aspect-ratio:5/7}
+.palette{border-bottom:1px solid var(--line);padding:7px 0;flex-wrap:wrap}
+#sample{font-size:11px;letter-spacing:.13em;text-transform:uppercase}
+#colors{display:flex}#colors button{width:40px;display:grid;place-items:center}
+#colors button:before{content:'';display:block;background:var(--swatch);width:23px;height:23px;border-radius:50%;border:1px solid #0002}
+#colors [aria-pressed=true]:before{outline:1px solid #6c5b4b;outline-offset:3px}
+#personal{margin-top:14px}#custom{margin-top:0}#personal .row{margin-top:6px}
+#filters{display:flex;gap:7px;flex-wrap:wrap;margin:18px 0}
+#filters button{border:1px solid #c9bdad;padding:8px 13px;border-radius:25px;min-height:39px;font-size:13px}
+#filters button[aria-pressed=true]{color:white;background:var(--dark);border-color:var(--dark)}
+#cards article{padding:16px 0 7px;border-top:1px solid var(--line)}
+#cards strong{display:block;overflow-wrap:anywhere;font-size:clamp(18px,2vw,22px);font-weight:500}
+#cards small{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:#756451}
+#cards button{font-size:13px}
+#cards .controls{display:flex;gap:16px;align-items:center}
+#cards .heart{font-size:24px;width:40px;flex:none;color:#9a4230}
+#cards article.selected{border-top-color:#98553f}
+#cards article.selected strong,#cards .controls button:hover{color:#984c37}
+#actions,#pager{margin:14px 0;flex-wrap:wrap}#count{font-size:12px}
+.studio button:disabled{opacity:.45;cursor:default}
+#status:not(:empty){background:#24211d;color:white;position:fixed;bottom:24px;left:50%;transform:translateX(-50%);max-width:93vw;width:max-content;text-align:center;padding:14px 21px;z-index:40;font-size:14px;pointer-events:none}
+dialog{width:min(430px,90%);padding:24px;background:#f7f3eb;border:none}dialog::backdrop{background:#201a1599}dialog textarea{margin-bottom:12px}
+.closing{padding:70px 24px}.closing h2{font-size:clamp(40px,5vw,70px)}
+@media(max-height:810px){#proof{position:static}}
+@media(max-width:850px){
+.studio{display:flex;flex-direction:column;margin-top:32px;gap:29px;width:min(90%,550px)}
+.studio>*{width:100%}#proof{position:static;order:3}#ideas{order:2}
+.studio h1{font-size:clamp(58px,15vw,75px)}.studio p{font-size:14px;margin:15px 0 19px}
+.pair{gap:13px 10px}.studio input{padding:12px 9px}.studio label,.studio .note{font-size:12px}
+.studio .outline{padding:10px 12px}.studio .eyebrow{font-size:9px;letter-spacing:.18em}
+#filters button{padding:9px 12px}#cards .controls{gap:12px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.mobile-menu{display:none}
+@media(max-width:900px){
+.mobile-menu{display:block;position:relative;margin:12px auto 0;width:fit-content;text-align:center}
+.mobile-menu summary{cursor:pointer;font-size:12px;text-transform:uppercase;letter-spacing:.13em;padding:6px 14px}
+.mobile-menu nav{position:absolute;top:100%;left:50%;transform:translateX(-50%);width:min(265px,90vw);background:var(--white);border:1px solid var(--line);box-shadow:0 14px 20px #342a1a12}
+.mobile-menu nav a{display:block;padding:14px;border-bottom:1px solid var(--line);font-size:14px}
+}
+@media(min-width:851px) and (min-height:811px){
+#proof{top:10px}.backdrop{padding:clamp(20px,4vh,56px) 12%}
+#sign{max-height:min(54vh,530px)}
+}
