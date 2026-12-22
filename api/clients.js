@@ -293,7 +293,7 @@ function enhancementReview(record){
 }
 function filmVision(record){
  if(!record?.page_token||!record.planning_token||record.status==='Delivered')return '';
- const fields=[['vision_story','Your love story'],['vision_moments','Meaningful moments'],['vision_people','Family & loved ones'],['vision_details','Wedding day details'],['vision_extra','Anything else']];
+ const fields=[['vision_story','Your love story'],['vision_moments','Meaningful moments'],['vision_people','Family & loved ones — interviews'],['vision_details','Wedding day details'],['vision_extra','Anything else']];
  const count=fields.filter(([k])=>String(record[k]||'').trim()).length;
  const url=origin+'/planning/'+encodeURIComponent(record.slug)+'/'+encodeURIComponent(record.planning_token);
  const answers=fields.filter(([k])=>String(record[k]||'').trim()).map(([k,label])=>'<div><strong>'+label+'</strong><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+attr(record[k])+'</p></div>').join('');
