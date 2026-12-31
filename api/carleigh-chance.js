@@ -174,7 +174,11 @@ ${styles}
   <p>Thank you for trusting us to capture your day.</p>
   <p class="signature">The Wedding Goats</p>
 </section>
-<section id="player" aria-label="Wedding film"><video controls playsinline preload="metadata" aria-label="Carleigh and Chance’s wedding film" src="https://www.dropbox.com/scl/fi/o551ahseckicuireo0l00/Carleigh-Chance.mp4?rlkey=wu2il79ioifdjjje18yquw7jd&amp;raw=1#t=0.1"></video>
+<section id="player" aria-label="Wedding film"><div class="screen" id="cover" style="width:min(100%,120svh);margin-inline:auto;background:var(--dark)">
+<video controls playsinline preload="metadata" aria-label="Carleigh and Chance’s wedding film" src="https://www.dropbox.com/scl/fi/o551ahseckicuireo0l00/Carleigh-Chance.mp4?rlkey=wu2il79ioifdjjje18yquw7jd&amp;raw=1"></video>
+<button type="button" id="watch" hidden aria-label="Play wedding film" style="inset:0;width:100%;height:100%;display:none;cursor:pointer;background:linear-gradient(transparent 65%,#0005)">
+<svg aria-hidden="true" viewBox="0 0 48 48" style="position:absolute;bottom:10%;left:50%;transform:translateX(-50%);width:clamp(40px,6vw,60px);height:auto;filter:drop-shadow(0 1px 5px #0006)"><circle cx="24" cy="24" r="22" stroke="white" fill="#0002"/><path d="M19 14L34 24L19 34Z" fill="white"/></svg></button>
+</div>
 <p id="film-error" hidden>Having trouble playing the film? <a href="https://www.dropbox.com/scl/fi/o551ahseckicuireo0l00/Carleigh-Chance.mp4?rlkey=wu2il79ioifdjjje18yquw7jd&amp;dl=0" target="_blank" rel="noopener noreferrer">Watch on Dropbox</a></p></section>
   <div class="actions">
     <a href="https://www.dropbox.com/scl/fi/o551ahseckicuireo0l00/Carleigh-Chance.mp4?rlkey=wu2il79ioifdjjje18yquw7jd&amp;dl=1" aria-label="Download your film" title="Download your film"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>
@@ -199,6 +203,30 @@ ${styles}
 </main>
 <script>
 const film=document.querySelector('#player video');
+const watch=document.getElementById('watch');
+let preview=true;
+film.controls=false;
+watch.hidden=false;
+watch.style.display='grid';
+function chooseCover(){
+  if(preview && film.paused && film.duration>392) film.currentTime=391.64;
+}
+if(film.readyState>=1) chooseCover();
+else film.addEventListener('loadedmetadata',chooseCover,{once:true});
+function startFilm(){
+  if(!preview) return;
+  preview=false;
+  watch.style.display='none';
+  watch.hidden=true;
+  film.controls=true;
+  film.currentTime=0;
+}
+film.addEventListener('play',startFilm,{once:true});
+watch.addEventListener('click',()=>{
+  startFilm();
+  film.focus({preventScroll:true});
+  film.play().catch(()=>{film.controls=true;});
+});
 function showFilmError(){document.getElementById('film-error').hidden=false;}
 film.addEventListener('error',showFilmError);
 if(film.error) showFilmError();
