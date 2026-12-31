@@ -170,19 +170,19 @@ ${styles}
 </section>
 <section class="note" aria-labelledby="letter">
   <h2 id="letter">Carleigh and Chance,</h2>
-  <p>Your wedding film is in the works. We can’t wait to share your story with you and give you a chance to relive your special day.</p>
+  <p>Your wedding film is ready! We hope it brings you right back to Sainte Terre and all the moments you shared there.</p>
   <p>Thank you for trusting us to capture your day.</p>
   <p class="signature">The Wedding Goats</p>
 </section>
-<section class="screen" id="cover" aria-label="Wedding film coming soon"><div style="text-align:center;padding:2rem"><p class="kicker">Coming soon</p><h2 style="font-size:clamp(2rem,5vw,3.5rem);margin:.5rem 0">Your story is coming soon.</h2><p>Your wedding film will be available here when it’s ready.</p></div></section>
+<section id="player" aria-label="Wedding film"><video controls playsinline preload="metadata" aria-label="Carleigh and Chance’s wedding film" src="https://www.dropbox.com/scl/fi/o551ahseckicuireo0l00/Carleigh-Chance.mp4?rlkey=wu2il79ioifdjjje18yquw7jd&amp;raw=1#t=0.1"></video>
+<p id="film-error" hidden>Having trouble playing the film? <a href="https://www.dropbox.com/scl/fi/o551ahseckicuireo0l00/Carleigh-Chance.mp4?rlkey=wu2il79ioifdjjje18yquw7jd&amp;dl=0" target="_blank" rel="noopener noreferrer">Watch on Dropbox</a></p></section>
   <div class="actions">
-    <button type="button" disabled aria-label="Download available when film is ready" title="Available when film is ready" style="opacity:.35;cursor:default"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button>
+    <a href="https://www.dropbox.com/scl/fi/o551ahseckicuireo0l00/Carleigh-Chance.mp4?rlkey=wu2il79ioifdjjje18yquw7jd&amp;dl=1" aria-label="Download your film" title="Download your film"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>
     <a href="https://maps.app.goo.gl/jxG4RarM5c9pqG1u7" target="_blank" rel="noopener noreferrer" title="Leave a Google review" aria-label="Leave a Google review"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M21.8 12.23c0-.71-.06-1.4-.18-2.05H12v3.87h5.5c-.24 1.25-.95 2.31-2.02 3.02v.01A6.2 6.2 0 0 1 12 18.06a6.06 6.06 0 1 1 0-12.12c1.47 0 2.79.51 3.83 1.5l2.87-2.87A9.7 9.7 0 0 0 12 2a10 10 0 1 0 0 20c5.74 0 9.8-4.04 9.8-9.77Z"/></svg></a>
     <button type="button" id="share" aria-label="Share with family" title="Share with family"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5v11h14V10h-2"/></svg></button>
     <button type="button" id="open-tip" title="Leave a tip" aria-label="Leave a tip" aria-controls="tip-form"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 5.5v13M15 8.7c-1.3-1.6-6-1.5-6 1 0 3.1 6 1.4 6 4.6 0 2.5-4.7 2.6-6 1"/></svg></button>
   </div>
   <p role="status" id="share-status"></p>
-  <section id="book"><h2>Love Notes</h2><p>Our guestbook will open when your wedding film is ready.</p></section>
   <aside class="review-invite" aria-label="Optional tip">
     <p>If you’d like to leave a tip, it’s entirely optional, and we sincerely appreciate it.</p>
     <details id="tip-form" class="tip"TIP_OPEN>
@@ -198,6 +198,10 @@ ${styles}
   </aside>
 </main>
 <script>
+const film=document.querySelector('#player video');
+function showFilmError(){document.getElementById('film-error').hidden=false;}
+film.addEventListener('error',showFilmError);
+if(film.error) showFilmError();
 document.getElementById('open-tip').onclick=()=>{
   const tip=document.getElementById('tip-form');
   tip.open=true;
